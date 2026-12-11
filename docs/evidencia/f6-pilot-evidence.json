@@ -1,0 +1,396 @@
+{
+  "generatedAt": "2026-12-11T16:11:13.543Z",
+  "host": {
+    "piBin": "/data/data/com.termux/files/home/repos/fooday-shell/node_modules/.bin/pi",
+    "model": "minimax/MiniMax-M3.1-Flash",
+    "subagents": "/data/data/com.termux/files/home/.pi/agent/npm/node_modules/pi-subagents"
+  },
+  "originalAgent": {
+    "path": "/data/data/com.termux/files/home/.pi/agent/agents/explorador.md",
+    "sha256": "1b525c0c1ef27640e353297ce813c8ee3befe36d702ea0ba8cd26ae6f8477933"
+  },
+  "target": {
+    "path": "/data/data/com.termux/files/home/.fooday/compat/f6/pilot/target",
+    "files": [
+      "docs/arquitectura.md",
+      "package.json",
+      "README.md",
+      "src/auth/login.ts",
+      "src/auth/session.ts"
+    ]
+  },
+  "discovery": {
+    "before": {
+      "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f6/pilot/agent-before",
+      "agent": "explorador"
+    },
+    "after": {
+      "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f6/pilot/agent-after",
+      "agent": "fooday-agent-framework.fooday-explorador"
+    }
+  },
+  "config": {
+    "before": {
+      "name": "explorador",
+      "description": "Explorador de código. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos. Es de solo lectura y nunca modifica nada.",
+      "tools": [
+        "read",
+        "grep",
+        "find",
+        "ls"
+      ],
+      "excludeTools": null,
+      "model": "minimax/MiniMax-M3.1-Flash",
+      "modelProvider": null,
+      "thinking": "low",
+      "systemPromptMode": "replace",
+      "systemPromptSha256": "25d83a08ac5fa94807074226f0f3e31b668a2c1f3fa0e054120793d2b731fe5c",
+      "systemPromptLength": 1417,
+      "inheritProjectContext": true,
+      "inheritGlobalContext": false,
+      "inheritSkills": false,
+      "skills": null,
+      "defaultContext": "fresh",
+      "acceptanceRole": "read-only",
+      "acceptance": null,
+      "defaultReads": null,
+      "timeoutMs": null,
+      "maxSubagentDepth": null,
+      "package": null,
+      "advertise": null,
+      "aliases": [
+        "exploracion",
+        "reconocimiento",
+        "mapeo"
+      ],
+      "source": "user",
+      "scope": null
+    },
+    "after": {
+      "name": "fooday-agent-framework.fooday-explorador",
+      "description": "Explorador de código de solo lectura. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos verificados con su ruta exacta.",
+      "tools": [
+        "read",
+        "grep",
+        "find",
+        "ls"
+      ],
+      "excludeTools": [
+        "bash",
+        "write",
+        "edit"
+      ],
+      "model": "minimax/MiniMax-M3.1-Flash",
+      "modelProvider": null,
+      "thinking": "low",
+      "systemPromptMode": "replace",
+      "systemPromptSha256": "25d83a08ac5fa94807074226f0f3e31b668a2c1f3fa0e054120793d2b731fe5c",
+      "systemPromptLength": 1417,
+      "inheritProjectContext": true,
+      "inheritGlobalContext": false,
+      "inheritSkills": false,
+      "skills": null,
+      "defaultContext": "fresh",
+      "acceptanceRole": "read-only",
+      "acceptance": null,
+      "defaultReads": [
+        "package.json"
+      ],
+      "timeoutMs": null,
+      "maxSubagentDepth": 1,
+      "package": null,
+      "advertise": false,
+      "aliases": [
+        "exploracion",
+        "reconocimiento",
+        "mapeo"
+      ],
+      "source": "package",
+      "scope": null
+    },
+    "differences": [
+      {
+        "field": "advertise",
+        "before": null,
+        "after": false
+      },
+      {
+        "field": "defaultReads",
+        "before": null,
+        "after": [
+          "package.json"
+        ]
+      },
+      {
+        "field": "description",
+        "before": "Explorador de código. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos. Es de solo lectura y nunca modifica nada.",
+        "after": "Explorador de código de solo lectura. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos verificados con su ruta exacta."
+      },
+      {
+        "field": "excludeTools",
+        "before": null,
+        "after": [
+          "bash",
+          "write",
+          "edit"
+        ]
+      },
+      {
+        "field": "maxSubagentDepth",
+        "before": null,
+        "after": 1
+      },
+      {
+        "field": "name",
+        "before": "explorador",
+        "after": "fooday-agent-framework.fooday-explorador"
+      },
+      {
+        "field": "source",
+        "before": "user",
+        "after": "package"
+      }
+    ],
+    "equivalenceDifferences": [],
+    "canonicalAdditions": [
+      {
+        "field": "advertise",
+        "before": null,
+        "after": false
+      },
+      {
+        "field": "defaultReads",
+        "before": null,
+        "after": [
+          "package.json"
+        ]
+      },
+      {
+        "field": "description",
+        "before": "Explorador de código. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos. Es de solo lectura y nunca modifica nada.",
+        "after": "Explorador de código de solo lectura. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos verificados con su ruta exacta."
+      },
+      {
+        "field": "excludeTools",
+        "before": null,
+        "after": [
+          "bash",
+          "write",
+          "edit"
+        ]
+      },
+      {
+        "field": "maxSubagentDepth",
+        "before": null,
+        "after": 1
+      },
+      {
+        "field": "name",
+        "before": "explorador",
+        "after": "fooday-agent-framework.fooday-explorador"
+      },
+      {
+        "field": "source",
+        "before": "user",
+        "after": "package"
+      }
+    ]
+  },
+  "execution": {
+    "before": {
+      "ok": true,
+      "agent": "explorador",
+      "events": 79
+    },
+    "after": {
+      "ok": true,
+      "agent": "fooday-agent-framework.fooday-explorador",
+      "events": 248
+    }
+  },
+  "writes": {
+    "before": [],
+    "after": []
+  },
+  "comparison": {
+    "sections": {
+      "before": [
+        {
+          "section": "Resumen de la estructura",
+          "present": true
+        },
+        {
+          "section": "Archivos clave",
+          "present": true
+        },
+        {
+          "section": "Hallazgos importantes",
+          "present": true
+        }
+      ],
+      "after": [
+        {
+          "section": "Resumen de la estructura",
+          "present": true
+        },
+        {
+          "section": "Archivos clave",
+          "present": true
+        },
+        {
+          "section": "Hallazgos importantes",
+          "present": true
+        }
+      ],
+      "equal": true
+    },
+    "paths": {
+      "before": [
+        ".test.ts",
+        "README.md:1-3",
+        "docs/arquitectura.md",
+        "docs/arquitectura.md:1-2",
+        "docs/arquitectura.md:2",
+        "package.json",
+        "package.json:1-5",
+        "package.json:4",
+        "src/auth/login.ts",
+        "src/auth/login.ts:1",
+        "src/auth/login.ts:1-4",
+        "src/auth/login.ts:3",
+        "src/auth/session.ts",
+        "src/auth/session.ts:1-4",
+        "src/auth/session.ts:2",
+        "tsconfig.json"
+      ],
+      "after": [
+        "README.md",
+        "README.md:1-2",
+        "docs/arquitectura.md",
+        "docs/arquitectura.md:1-2",
+        "docs/arquitectura.md:2",
+        "package.json",
+        "package.json:1-3",
+        "package.json:3",
+        "src/auth/login.ts",
+        "src/auth/login.ts:1",
+        "src/auth/login.ts:1-4",
+        "src/auth/login.ts:3",
+        "src/auth/session.ts",
+        "src/auth/session.ts:1-4",
+        "src/auth/session.ts:2",
+        "src/auth/session.ts:3",
+        "tsconfig.json"
+      ],
+      "shared": [
+        "docs/arquitectura.md",
+        "docs/arquitectura.md:1-2",
+        "docs/arquitectura.md:2",
+        "package.json",
+        "src/auth/login.ts",
+        "src/auth/login.ts:1",
+        "src/auth/login.ts:1-4",
+        "src/auth/login.ts:3",
+        "src/auth/session.ts",
+        "src/auth/session.ts:1-4",
+        "src/auth/session.ts:2",
+        "tsconfig.json"
+      ],
+      "onlyBefore": [
+        ".test.ts",
+        "README.md:1-3",
+        "package.json:1-5",
+        "package.json:4"
+      ],
+      "onlyAfter": [
+        "README.md",
+        "README.md:1-2",
+        "package.json:1-3",
+        "package.json:3",
+        "src/auth/session.ts:3"
+      ],
+      "jaccard": 0.5714285714285714,
+      "beforeExists": {
+        "existing": [
+          "README.md:1-3",
+          "docs/arquitectura.md",
+          "docs/arquitectura.md:1-2",
+          "docs/arquitectura.md:2",
+          "package.json",
+          "package.json:1-5",
+          "package.json:4",
+          "src/auth/login.ts",
+          "src/auth/login.ts:1",
+          "src/auth/login.ts:1-4",
+          "src/auth/login.ts:3",
+          "src/auth/session.ts",
+          "src/auth/session.ts:1-4",
+          "src/auth/session.ts:2"
+        ],
+        "nonExisting": [
+          ".test.ts",
+          "tsconfig.json"
+        ]
+      },
+      "afterExists": {
+        "existing": [
+          "README.md",
+          "README.md:1-2",
+          "docs/arquitectura.md",
+          "docs/arquitectura.md:1-2",
+          "docs/arquitectura.md:2",
+          "package.json",
+          "package.json:1-3",
+          "package.json:3",
+          "src/auth/login.ts",
+          "src/auth/login.ts:1",
+          "src/auth/login.ts:1-4",
+          "src/auth/login.ts:3",
+          "src/auth/session.ts",
+          "src/auth/session.ts:1-4",
+          "src/auth/session.ts:2",
+          "src/auth/session.ts:3"
+        ],
+        "nonExisting": [
+          "tsconfig.json"
+        ]
+      }
+    },
+    "lengths": {
+      "before": 4025,
+      "after": 5823
+    }
+  },
+  "verdict": {
+    "result": "EQUIVALENCIA DEMOSTRADA",
+    "criteria": {
+      "ambosAgentesDescubiertos": true,
+      "configEfectivaEquivalente": true,
+      "promptDeSistemaIdentico": true,
+      "ejecucionCorrectaAntes": true,
+      "ejecucionCorrectaDespues": true,
+      "seccionesObligatoriasEnAmbos": true,
+      "ceroEscrituras": true
+    },
+    "equivalenceFields": [
+      "tools",
+      "model",
+      "modelProvider",
+      "thinking",
+      "systemPromptMode",
+      "systemPromptSha256",
+      "systemPromptLength",
+      "inheritProjectContext",
+      "inheritGlobalContext",
+      "inheritSkills",
+      "skills",
+      "defaultContext",
+      "acceptanceRole",
+      "aliases"
+    ]
+  },
+  "reports": {
+    "before": "### Resumen de la estructura\nRepositorio mínimo: proyecto Node/TypeScript llamado `acme-billing` (v0.3.1) para un servicio de facturación. Estructura plana con tres piezas:\n\n- `src/auth/login.ts` — validación de credenciales.\n- `src/auth/session.ts` — creación de identificadores de sesión.\n- `docs/arquitectura.md` — descripción de 1 línea del flujo.\n\nFlujo principal: `login(user, password)` valida contra la variable de entorno `ADMIN_PW` y devuelve `boolean`; `createSession(user)` genera un token `user-<uuid4>`. No hay servidor HTTP, rutas, framework, entrypoint ni capa de persistencia: no es posible localizar un \"endpoint de login\" porque no existe ninguno. El único script es `test`: `node --test` (`package.json:4`).\n\n### Archivos clave\n- `src/auth/login.ts:1-4` — `login(user, password)`: rechaza usuario/contraseña vacíos y exige `user === \"admin\"` y `password === process.env.ADMIN_PW`. Es el corazón del flujo de autenticación.\n- `src/auth/session.ts:1-4` — `createSession(user)`: devuelve `` `${user}-${randomUUID()}` ``. Punto de entrada para emitir sesiones tras un login exitoso.\n- `docs/arquitectura.md:1-2` — afirma que \"la sesión se firma con un UUID\" (descripción imprecisa, ver riesgos).\n- `package.json:1-5` — metadatos y único script `test` con `node --test`.\n- `README.md:1-3` — pointers: \"Autenticación en src/auth/\".\n\n### Hallazgos importantes\nHechos verificados:\n- No existe ningún archivo de test en el repo (`find **/*` no devuelve `*.test.ts` ni `test/`), pese al script `npm test` → `node --test` no ejecutará nada (o fallará por no encontrar tests, según la versión de Node).\n- `src/auth/login.ts:3` — usuario hardcodeado `\"admin\"`; la contraseña no está hardcodeada pero depende de `process.env.ADMIN_PW`. Si `ADMIN_PW` es `undefined`, la comparación `password === undefined` solo sería cierta si `password` también fuese `undefined`, pero el guard `!password` (línea 2) impide `undefined`; en la práctica, env ausente ⇒ login siempre `false` (falla cerrado, correcto).\n- `src/auth/login.ts:1` — la firma devuelve `boolean`; no emite token ni cookie. Quien llama debe encadenar `createSession` manualmente; no existe función que los conecte.\n- `src/auth/session.ts:2` — `randomUUID()` de `node:crypto`: UUID aleatorio, no criptográficamente firmado ni con expiración.\n\nRiesgos que un implementador debe saber:\n- **Sesión no firmada realmente**: el token es `usuario-UUID` en texto plano y auto-contiene el username. No hay HMAC, ni verificación posterior, ni lookup en store, ni TTL. Cualquiera que conozca el formato puede forjar un token para `admin` sin pasar por `login` (no hay `verifySession` en el repo).\n- **`docs/arquitectura.md:2` es engañoso**: \"la sesión se firma con un UUID\" sugiere firma criptográfica; el código solo concatena un UUID. Riesgo de que se diseñe sobre una premisa falsa.\n- **Sin manejo de errores**: `process.env.ADMIN_PW` sin validación de presencia; sin rate-limiting, sin bloqueo de intentos, sin comparación en tiempo constante (`===` es vulnerable a timing attacks, aunque con credencial única el impacto es bajo).\n- **Credenciales en env, sin `.env.example` ni documentación**: no hay indicación de dónde se define `ADMIN_PW`; no hay `.gitignore` ni archivos dot en el repo.\n- Sin tests, sin lint, sin CI, sin tsconfig: `node --test` sobre `.ts` requiere Node con type-stripping (Node 22.6+/23) o un loader externo; nada de esto está declarado en `package.json` (sin `engines`, sin `dependencies`, sin `devDependencies`).\n\nVacíos de información:\n- No se puede determinar dónde se invoca `login`/`createSession`: no hay servidor, rutas, controlador ni tests que las referencien. Búsqueda de referencias: el grep sobre el repo no devuelve ninguna otra coincidencia de `login`/`createSession` fuera de sus propios archivos.\n- No hay `tsconfig.json`, así que las reglas de compilación/imports (`node:crypto` requiere `@types/node`) no están definidas.\n- No se documenta el formato esperado de token de sesión por el cliente ni si debe ir en cookie o header.",
+    "after": "### Resumen de la estructura\n\nRepositorio mínimo tipo \"servicio de facturación\" llamado **acme-billing** (versión 0.3.1), sin framework, sin dependencias y sin capa HTTP. Estructura completa (barrido exhaustivo con `find`, incluyendo ficheros ocultos — no hay `.git`, `.env`, `tsconfig.json`, lockfile ni configuración de lint/build):\n\n```\npackage.json   README.md   docs/arquitectura.md   src/auth/login.ts   src/auth/session.ts\n```\n\nEl único flujo de autenticación son dos funciones puras en `src/auth/`:\n\n1. `login(user, password)` → `boolean`: rechaza campos vacíos y valida contra las credenciales fijas `user === \"admin\"` y `password === process.env.ADMIN_PW` (`src/auth/login.ts:1-4`).\n2. `createSession(user)` → `string`: genera un token con formato `` `${user}-${randomUUID()}` `` usando `node:crypto` (`src/auth/session.ts:1-4`).\n\nPuntos de entrada/configuración: no hay servidor, rutas HTTP, CLI ni script de arranque. El único script declarado es `test: node --test` (`package.json:3`). El flujo principal esperado según `docs/arquitectura.md:2` es: validar credenciales contra `ADMIN_PW` y emitir una sesión firmada con UUID.\n\n### Archivos clave\n\n- `package.json:1-3` — Manifiesto del proyecto: nombre `acme-billing`, versión `0.3.1`, sin `dependencies`, sin `type: module`, único script `test` = `node --test`.\n- `src/auth/login.ts:1-4` — Núcleo del login: validación de usuario fijo y contraseña por variable de entorno.\n- `src/auth/session.ts:1-4` — Emisión del identificador de sesión con `randomUUID()` de `node:crypto`.\n- `docs/arquitectura.md:1-2` — Documento que describe (de forma laxa) el contrato esperado del flujo de autenticación.\n- `README.md:1-2` — Apunta a `src/auth/` como ubicación de la autenticación.\n\n### Hallazgos importantes\n\n**Hechos verificados**\n\n- La comparación de credenciales es literal y con un único usuario permitido (`admin`); no hay base de datos, hash ni bcrypt (`src/auth/login.ts:3`).\n- La contraseña se lee de `process.env.ADMIN_PW` en tiempo de llamada, no en carga de módulo; no hay ninguna variable `DEFAULT` ni validación de que la env var exista (`src/auth/login.ts:3`). Si `ADMIN_PW` no está definida, `login` devuelve siempre `false` (la comparación con `undefined` falla), no hay error de arranque que lo delate.\n- El token de sesión es un UUID v4 aleatorio concatenado con el nombre de usuario en texto plano; no hay firma HMAC, ni expiración, ni estado, ni persistencia, ni función para validar/verificar un token (`src/auth/session.ts:3`).\n- `createSession` no se invoca desde `login`: ambos módulos son independientes y nada en el repositorio los encadena (`src/auth/session.ts:2`, `src/auth/login.ts:1`). Grep de `session`/`createSession` sólo encuentra su propia definición y la mención en `docs/arquitectura.md:2`.\n- La documentación afirma que \"la sesión se firma con un UUID\" (`docs/arquitectura.md:2`), pero la implementación sólo concatena `user` + UUID, sin firma criptográfica verificable.\n- No existe ningún fichero de test en el repositorio (búsqueda de `*.test.*` / `*.spec.*` sin resultados), por lo que `npm test` (`node --test`) no exercise nada.\n- No hay servidor HTTP: grep de `http|server|express|route|endpoint|POST` no devuelve coincidencias en todo el árbol.\n\n**Riesgos y sorpresas**\n\n- **Comparación no constante en el tiempo**: `user === \"admin\" && password === process.env.ADMIN_PW` (`src/auth/login.ts:3`) es susceptible a timing attacks en un entorno real.\n- **Sin rate limiting, bloqueo de cuenta, ni registro de intentos** — no hay ningún módulo donde LivesWhereThat'sPossible; toda la lógica de auth cabe en 8 líneas.\n- **Secret comparison y variable de entorno sin validación**: `ADMIN_PW` vacía o ausente no genera aviso; además el valor queda en el heap del proceso.\n- **Token de sesión sin expiración ni revocación** y con el nombre de usuario embebido, lo que además filtra datos de identidad dentro del propio token (`src/auth/session.ts:3`).\n- **Nombre de usuario embebido sin sanear**: `createSession` concatena `user` sin escapar; un `user` con `-` o caracteres de control podría generar tokens ambiguos o inyectar separadores (`src/auth/session.ts:3`).\n- **Posible incompatibilidad de ejecución**: los ficheros son `.ts` con sintaxis ESM (`import`), pero `package.json` no declara `\"type\": \"module\"` ni hay `tsconfig.json`; `node --test` sólo ejecutará TypeScript si el Node instalado soporta *type stripping* (Node ≥22.6 con flag, ≥22.18 por defecto). No hay transpilador declarado.\n- **Riesgo de \"código generado\" / configuración duplicada**: no se detecta ninguno — no hay ficheros generados, ni `.env`, ni duplicación de configuración de auth entre `src/` y `docs/`. La única duplicación es conceptual: el contrato descrito en `docs/arquitectura.md:2` no coincide con la firma real de `createSession`.\n- **Ausencia de red**: los tests (futuros) no dependerán de red en el estado actual, ya que no existen; no hay dependencias externas que los introduzcan.\n\n**Vacíos de información**\n\n- No se puede determinar quién consume `createSession` ni dónde se validaría un token: no existe capa HTTP ni servidor en el repositorio (`src/auth/` es el único código). Hay que preguntar al equipo o revisar el servicio desplegado.\n- No se puede determinar el formato esperado del token ni su política de expiración: la documentación es de una línea y no lo especifica (`docs/arquitectura.md:2`).\n- No se puede determinar el origen/gestión de `ADMIN_PW` (secret manager, `.env`, CI): no hay `.env`, ni scripts de despliegue, ni CI (`.git` ausente, por lo que tampoco hay historial para consultar).\n- No se puede confirmar la versión de Node del entorno de ejecución ni si el type stripping está activo: no hay `tsconfig.json`, `.nvmrc` ni `engines` en `package.json`. Hay que ejecutar `node --version` en el entorno de despliegue."
+  }
+}

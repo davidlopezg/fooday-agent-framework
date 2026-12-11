@@ -1,5 +1,5 @@
 /**
- * Contrato del agente `fooday-explorer` — prueba AISLADA.
+ * Contrato de los agentes declarados en MANIFEST.json — prueba AISLADA.
  *
  * Esta prueba NO depende de la extensión global `pi-subagents` ni de ningún
  * modelo: implementa localmente el contrato documentado de pi-subagents
@@ -34,7 +34,6 @@ import { parseFrontmatter } from "../tooling/frontmatter.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const AGENTS_DIR = join(REPO, "capabilities", "agents");
-const AGENT_FILE = join(AGENTS_DIR, "fooday-explorer.md");
 const MANIFEST = JSON.parse(readFileSync(join(REPO, "MANIFEST.json"), "utf8"));
 
 /* ─────────────────── campos admitidos por pi-subagents ─────────────────── */
@@ -200,86 +199,104 @@ describe("regla de descubrimiento (réplica local)", () => {
   });
 });
 
-describe("contrato de fooday-explorer", () => {
-  const fm = parseFrontmatter(readFileSync(AGENT_FILE, "utf8"));
-  const agent = fm.ok ? fm.data : {};
+describe("contrato de los agentes declarados", () => {
+  for (const cap of MANIFEST.capabilities.agents) {
+    describe(`contrato de ${cap.id}`, () => {
+      const agentFile = join(REPO, cap.path);
+      const fm = parseFrontmatter(readFileSync(agentFile, "utf8"));
+      const agent = fm.ok ? fm.data : {};
 
-  test("el frontmatter es válido y tiene los campos obligatorios", () => {
-    assert.ok(fm.ok, fm.error);
-    assert.equal(typeof agent.name, "string");
-    assert.ok(agent.name.length > 0);
-    assert.ok(agent.description.length > 0);
-  });
+      test("el frontmatter es válido y tiene los campos obligatorios", () => {
+        assert.ok(fm.ok, fm.error);
+        assert.equal(typeof agent.name, "string");
+        assert.ok(agent.name.length > 0);
+        assert.ok(agent.description.length > 0);
+      });
 
-  test("name coincide con el fichero y con el id del manifiesto", () => {
-    const declared = MANIFEST.capabilities.agents.map((a) => a.id);
-    assert.ok(declared.includes(agent.name), `el manifiesto no declara ${agent.name}`);
-    assert.equal(basename(AGENT_FILE, ".md"), agent.name);
-  });
+      test("name coincide con el fichero y con el id del manifiesto", () => {
+        const declared = MANIFEST.capabilities.agents.map((a) => a.id);
+        assert.ok(declared.includes(agent.name), `el manifiesto no declara ${agent.name}`);
+        assert.equal(basename(agentFile, ".md"), agent.name);
+        assert.equal(cap.id, agent.name);
+      });
 
-  test("solo usa campos que pi-subagents reconoce", () => {
-    const unknown = Object.keys(agent).filter((key) => !KNOWN_FIELDS.has(key));
-    assert.deepEqual(unknown, [], `campos no soportados por pi-subagents: ${unknown.join(", ")}`);
-  });
+      test("solo usa campos que pi-subagents reconoce", () => {
+        const unknown = Object.keys(agent).filter((key) => !KNOWN_FIELDS.has(key));
+        assert.deepEqual(unknown, [], `campos no soportados por pi-subagents: ${unknown.join(", ")}`);
+      });
 
-  test("aceptación coherente con el modo de solo lectura", () => {
-    assert.ok(["read-only", "writer"].includes(agent.acceptanceRole));
-    const excluded = new Set(String(agent.excludeTools ?? "").split(",").map((t) => t.trim()).filter(Boolean));
-    const declared = new Set(String(agent.tools ?? "").split(",").map((t) => t.trim()).filter(Boolean));
-    const overlap = [...declared].filter((t) => excluded.has(t));
-    assert.deepEqual(overlap, [], `herramienta a la vez permitida y excluida: ${overlap.join(", ")}`);
-    if (agent.acceptanceRole === "read-only") {
-      for (const tool of MUTATING_TOOLS) {
-        assert.ok(excluded.has(tool), `un agente de solo lectura debe excluir "${tool}"`);
-      }
-    }
-  });
+      test("aceptación coherente con el modo de solo lectura", () => {
+        assert.ok(["read-only", "writer"].includes(agent.acceptanceRole));
+        const excluded = new Set(
+          String(agent.excludeTools ?? "")
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean)
+        );
+        const declared = new Set(
+          String(agent.tools ?? "")
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean)
+        );
+        const overlap = [...declared].filter((t) => excluded.has(t));
+        assert.deepEqual(overlap, [], `herramienta a la vez permitida y excluida: ${overlap.join(", ")}`);
+        if (agent.acceptanceRole === "read-only") {
+          for (const tool of MUTATING_TOOLS) {
+            assert.ok(excluded.has(tool), `un agente de solo lectura debe excluir "${tool}"`);
+          }
+        }
+      });
 
-  test("las herramientas existen en el registro de Pi (minúsculas, sin inventos)", () => {
-    const declared = String(agent.tools ?? "")
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
-    const excluded = String(agent.excludeTools ?? "")
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
-    for (const tool of [...declared, ...excluded]) {
-      assert.ok(
-        PI_BUILTIN_TOOLS.has(tool),
-        `"${tool}" no es una herramienta de Pi (válidas: ${[...PI_BUILTIN_TOOLS].join(", ")})`
-      );
-    }
-    assert.ok(declared.length > 0, "el agente debe declarar al menos una herramienta de lectura");
-  });
+      test("las herramientas existen en el registro de Pi (minúsculas, sin inventos)", () => {
+        const declared = String(agent.tools ?? "")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        const excluded = String(agent.excludeTools ?? "")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        for (const tool of [...declared, ...excluded]) {
+          assert.ok(
+            PI_BUILTIN_TOOLS.has(tool),
+            `"${tool}" no es una herramienta de Pi (válidas: ${[...PI_BUILTIN_TOOLS].join(", ")})`
+          );
+        }
+        assert.ok(declared.length > 0, "el agente debe declarar al menos una herramienta de lectura");
+      });
 
-  test("los límites numéricos están dentro del rango admitido", () => {
-    assert.ok(Number.isInteger(agent.timeoutMs) && agent.timeoutMs >= 1000 && agent.timeoutMs <= 3600000);
-    assert.ok(Number.isInteger(agent.maxSubagentDepth) && agent.maxSubagentDepth >= 0 && agent.maxSubagentDepth <= 5);
-  });
+      test("los límites numéricos están dentro del rango admitido", () => {
+        assert.ok(Number.isInteger(agent.timeoutMs) && agent.timeoutMs >= 1000 && agent.timeoutMs <= 3600000);
+        assert.ok(
+          Number.isInteger(agent.maxSubagentDepth) && agent.maxSubagentDepth >= 0 && agent.maxSubagentDepth <= 5
+        );
+      });
 
-  test("el agente es descubrible por la regla de pi-subagents", () => {
-    const discovered = discoverAgentFiles(AGENTS_DIR).map((f) => resolve(f));
-    assert.ok(discovered.includes(resolve(AGENT_FILE)), "el agente no aparece en el descubrimiento");
-  });
+      test("el agente es descubrible por la regla de pi-subagents", () => {
+        const discovered = discoverAgentFiles(AGENTS_DIR).map((f) => resolve(f));
+        assert.ok(discovered.includes(resolve(agentFile)), "el agente no aparece en el descubrimiento");
+      });
+
+      test("no hay eclipse en el entorno global de Pi", () => {
+        const home = process.env.HOME ?? "";
+        const clashes = [
+          join(home, ".pi", "agent", "agents", `${agent.name}.md`),
+          join(home, ".agents", "skills", agent.name),
+          join(home, ".claude", "skills", agent.name),
+          join(home, ".pi", "agent", "skills", agent.name),
+        ];
+        for (const clash of clashes) {
+          assert.ok(!existsSync(clash), `existe un recurso global que eclipsaría al agente: ${clash}`);
+        }
+      });
+    });
+  }
 
   test("el descubrimiento y el manifiesto cubren exactamente los mismos agentes", () => {
     const discovered = discoverAgentFiles(AGENTS_DIR).map((f) => relative(REPO, f).split(sep).join("/")).sort();
     const declared = MANIFEST.capabilities.agents.map((a) => a.path).sort();
     assert.deepEqual(discovered, declared);
-  });
-
-  test("no hay eclipse en el entorno global de Pi", () => {
-    const home = process.env.HOME ?? "";
-    const clashes = [
-      join(home, ".pi", "agent", "agents", "fooday-explorer.md"),
-      join(home, ".agents", "skills", "fooday-explorer"),
-      join(home, ".claude", "skills", "fooday-explorer"),
-      join(home, ".pi", "agent", "skills", "fooday-explorer"),
-    ];
-    for (const clash of clashes) {
-      assert.ok(!existsSync(clash), `existe un recurso global que eclipsaría al agente: ${clash}`);
-    }
   });
 });
 
@@ -295,9 +312,11 @@ describe("deriva respecto a pi-subagents (opcional)", () => {
       assert.ok(existsSync(pkg), `la copia de pi-subagents no existe: ${pkg}`);
       const serializer = readFileSync(join(pkg, "src", "agents", "agent-serializer.js"), "utf8");
       const agents = readFileSync(join(pkg, "src", "agents", "agents.js"), "utf8");
-      const fm = parseFrontmatter(readFileSync(AGENT_FILE, "utf8")).data;
-      for (const field of Object.keys(fm)) {
-        assert.ok(serializer.includes(`"${field}"`), `pi-subagents ya no declara el campo "${field}"`);
+      for (const cap of MANIFEST.capabilities.agents) {
+        const fm = parseFrontmatter(readFileSync(join(REPO, cap.path), "utf8")).data;
+        for (const field of Object.keys(fm)) {
+          assert.ok(serializer.includes(`"${field}"`), `pi-subagents ya no declara el campo "${field}"`);
+        }
       }
       for (const marker of ["node_modules", "sync-backups", ".chain.md", "skills"]) {
         assert.ok(agents.includes(marker), `la regla de descubrimiento "${marker}" ya no está en upstream`);

@@ -9,7 +9,10 @@ systemPromptMode: append
 inheritProjectContext: true
 inheritGlobalContext: false
 inheritSkills: false
-skills: []
+# `skills` no se declara: `inheritSkills: false` ya garantiza que no se hereden
+# skills y el host no interpreta arrays YAML en línea (`skills: []` se leería
+# como la skill literal "[]"). Si algún día se declaran, usar la forma de
+# lista por items ("  - fooday-<id>").
 acceptance:
   level: attested
   criteria:

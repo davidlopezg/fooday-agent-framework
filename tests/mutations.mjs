@@ -213,6 +213,15 @@ export const MUTATIONS = [
     },
   },
   {
+    id: "E-HOST/array-en-linea",
+    description: "tools declarado como array YAML en línea, que el host no interpreta",
+    expect: { code: "E-HOST", severity: "error" },
+    mutate(root) {
+      const text = readText(pAgent(root));
+      writeText(pAgent(root), text.replace(/^tools: .*$/m, "tools: [Read, Grep, Glob]"));
+    },
+  },
+  {
     id: "E-ADAPTER-VER/host-incompatible",
     description: "hostVersion del adapter que el host no satisface",
     expect: { code: "E-ADAPTER-VER", severity: "error" },

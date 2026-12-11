@@ -25,6 +25,14 @@
         "description": "Agente de solo lectura que explora un repositorio y devuelve un mapa de módulos con riesgos.",
         "requires": [],
         "conflicts": []
+      },
+      {
+        "id": "fooday-explorador",
+        "path": "capabilities/agents/fooday-explorador.md",
+        "description": "Explorador de código de solo lectura heredado de equipo-dev: mapa del repositorio, archivos clave y hallazgos con ruta exacta.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "draft"
       }
     ],
     "prompts": [

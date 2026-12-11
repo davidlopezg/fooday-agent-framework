@@ -373,6 +373,36 @@ const TYPES = ["skills", "agents", "prompts"];
 const TYPE_LABEL = { skills: "skill", agents: "agente", prompts: "prompt" };
 const SCHEMA_FOR = { skills: "skill", agents: "agent", prompts: "prompt" };
 
+/* El frontmatter del host (pi-subagents/src/agents/frontmatter.js) NO interpreta
+   arrays YAML en línea: guarda el valor como texto plano y parseFrontmatterList
+   lo convierte en una lista de un único elemento ("skills: []" -> ["[]"], es
+   decir, una skill fantasma llamada "[]"). El host sí entiende la forma de
+   lista por items ("  - fooday-x") y los escalares separados por comas.
+   El parser del framework (tooling/frontmatter.mjs) sí soporta arrays en línea,
+   así que el schema no puede detectar esta incompatibilidad por sí solo. */
+const HOST_LIST_KEYS = [
+  "tools",
+  "excludeTools",
+  "allowedAgents",
+  "defaultReads",
+  "aliases",
+  "alias",
+  "skill",
+  "skills",
+  "skillPath",
+];
+
+function inlineArrayKeys(text) {
+  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!block) return [];
+  const found = [];
+  for (const line of block[1].split(/\r?\n/)) {
+    const m = /^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*\[/.exec(line);
+    if (m && HOST_LIST_KEYS.includes(m[1]) && !found.includes(m[1])) found.push(m[1]);
+  }
+  return found;
+}
+
 async function run(opts) {
   const findings = [];
   const add = (code, severity, path, message) =>
@@ -562,6 +592,21 @@ async function run(opts) {
       const relPath = toPosix(relative(root, entry.resourceFile));
       const acceptance = entry.frontmatter?.acceptance;
       const hostErrors = new Set();
+
+      /* los arrays en línea no los entiende el host: se leen como texto */
+      {
+        const raw = readFileSync(entry.resourceFile, "utf8");
+        for (const key of inlineArrayKeys(raw)) {
+          add(
+            "E-HOST",
+            "error",
+            relPath,
+            `\`${key}: [...]\` no lo interpreta el host: lee el valor como texto y lo
+             convierte en una lista de un elemento. Usa la forma de lista por items
+             ("  - valor") o valores separados por comas ("valor, valor")`
+          );
+        }
+      }
 
       /* el modelo declarado debe existir en el registro del host: "inherit" (o
          su ausencia) heredan el del padre; un id suelto ("default") aborta la

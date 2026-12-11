@@ -7,6 +7,6 @@
     "agents": "pi-subagents/v1",
     "prompts": "pi-prompt/v1"
   },
-  "exposes": ["fooday-repo-map", "fooday-explorer", "fooday-plan"],
+  "exposes": ["fooday-repo-map", "fooday-explorer", "fooday-explorador", "fooday-plan"],
   "commands": ["fooday-doctor"]
 }
