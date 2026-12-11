@@ -206,7 +206,10 @@ pi -e /ruta/a/fooday-agent-framework/adapters/pi/extensions/fooday-manifest.ts
 - `capabilities/agents/*.md` → agentes de `pi-subagents`.
 - `capabilities/prompts/*.md` → comandos de prompt (`/fooday-plan`).
 
-Requisitos: **Pi ≥ 1.9.0** (declarado en `MANIFEST.json:requires.pi` y en el adapter).
+Requisitos: **Pi ≥ 1.7.0** (declarado en `MANIFEST.json:requires.pi` y en el adapter). Verificado
+ejecutando el mismo `tooling/probe.mjs` contra Pi `1.7.0` y Pi `1.9.0`: **148/148 checks en verde
+en las dos versiones** y el mismo descubrimiento de skill, prompt, comando y agente. La evidencia
+está en [`docs/evidencia/pi-compat-evidence.json`](./docs/evidencia/pi-compat-evidence.json).
 
 ### Modo cero-config
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Fixture mínimo y válido usado por las pruebas del verificador.",
   "license": "MIT",
-  "requires": { "pi": ">=1.9.0" },
+  "requires": { "pi": ">=1.7.0" },
   "capabilities": {
     "skills": [
       {

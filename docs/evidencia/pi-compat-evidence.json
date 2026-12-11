@@ -1,0 +1,94 @@
+{
+  "generated": "2026-12-11",
+  "question": "¿Funciona realmente fooday-agent-framework con Pi 1.7.0 (la versión que pinnea fooday-shell)?",
+  "verdict": "compatible",
+  "minSupportedPi": ">=1.7.0",
+  "method": {
+    "probe": "node tooling/probe.mjs --json --pi <binario> (6 variantes: m0 flags, m1 packages en settings.json, m2 pi install, m3 settings de proyecto, m4 tarball npm pack, m5 modo cero-config con -e)",
+    "agent": "carga de la extensión pi-subagents 0.90.0 y comando /subagents por RPC (--mode rpc --no-session) con settings.json temporal {\"packages\":[\"<repo>\"]}",
+    "isolation": "agent-dir temporal, sin modelo, sin credenciales, sin red; ~/.pi/agent no se toca",
+    "note": "Los ficheros de evidencia crudos están en el informe de cierre; aquí solo el resumen verificado."
+  },
+  "versions": [
+    {
+      "pi": "1.7.0",
+      "binary": "fooday-shell/node_modules/.bin/pi",
+      "probe": { "variants": { "m0": 16, "m1": 21, "m2": 28, "m3": 26, "m4": 27, "m5": 30 }, "checks": 148, "ok": 148, "failed": 0 },
+      "agent": {
+        "extension": "pi-subagents 0.90.0 carga y registra 15 comandos",
+        "discovered": "fooday-agent-framework.fooday-explorer [package]",
+        "skills": ["skill:fooday-repo-map"],
+        "prompts": ["fooday-plan"],
+        "commands": ["fooday-doctor"]
+      }
+    },
+    {
+      "pi": "1.9.0",
+      "binary": "pi (instalación global)",
+      "probe": { "variants": { "m0": 16, "m1": 21, "m2": 28, "m3": 26, "m4": 27, "m5": 30 }, "checks": 148, "ok": 148, "failed": 0 },
+      "agent": {
+        "extension": "pi-subagents 0.90.0 carga y registra 15 comandos",
+        "discovered": "fooday-agent-framework.fooday-explorer [package]",
+        "skills": ["skill:fooday-repo-map"],
+        "prompts": ["fooday-plan"],
+        "commands": ["fooday-doctor"]
+      }
+    }
+  ],
+  "apisUsed": [
+    {
+      "api": "pi.on(\"resources_discover\", handler)",
+      "where": "adapters/pi/extensions/fooday-manifest.ts",
+      "since": "1.7.0",
+      "evidence": "dist/core/extensions/types.d.ts:1238 en 1.7.0; m5 en verde en ambas versiones (origin=top-level, scope=temporary)"
+    },
+    {
+      "api": "ResourcesDiscoverResult { skillPaths?: string[]; promptPaths?: string[]; themePaths?: string[] }",
+      "where": "adapters/pi/extensions/fooday-manifest.ts",
+      "since": "1.7.0",
+      "evidence": "types.d.ts:583 en 1.7.0"
+    },
+    {
+      "api": "pi.registerCommand(name, { description, handler })",
+      "where": "adapters/pi/extensions/fooday-manifest.ts",
+      "since": "1.7.0",
+      "evidence": "types.d.ts:1281 en 1.7.0; /fooday-doctor registrado y ejecutado en m5"
+    },
+    {
+      "api": "pi.getCommands(): SlashCommandInfo[]",
+      "where": "tooling/doctor.mjs (alreadyRegistered)",
+      "since": "1.7.0",
+      "evidence": "types.d.ts:1346 en 1.7.0"
+    },
+    {
+      "api": "ctx.ui.notify(message, type)",
+      "where": "adapters/pi/extensions/fooday-manifest.ts",
+      "since": "1.7.0",
+      "evidence": "ExtensionUIContext en types.d.ts:96 en 1.7.0"
+    },
+    {
+      "api": "manifiesto package.json#pi { extensions, skills, prompts, subagents.agents }",
+      "where": "package.json",
+      "since": "1.7.0",
+      "evidence": "m1–m4 en verde en 1.7.0 (paquete local, instalación, proyecto y tarball)"
+    },
+    {
+      "api": "frontmatter nativo de SKILL.md y prompts .md",
+      "where": "capabilities/skills, capabilities/prompts",
+      "since": "1.7.0",
+      "evidence": "m0 y m1 en verde en 1.7.0"
+    },
+    {
+      "api": "pi.subagents.agents (descubrimiento de agentes por pi-subagents)",
+      "where": "package.json#pi.subagents.agents",
+      "since": "1.7.0",
+      "evidence": "pi-subagents 0.90.0 lista «fooday-agent-framework.fooday-explorer [package]» bajo Pi 1.7.0"
+    }
+  ],
+  "notRequired": [
+    "resources_discover no necesita 1.9.0: el hook existe en 1.7.0 y lo dispara la sesión (agent-session.js:2788), no el loader",
+    "Pi no aplica el campo «requires.pi» del manifiesto: la declaración es del framework, no del host",
+    "pi-subagents 0.90.0 declara peerDependencies «*» para @earendil-works/*: no exige 1.9.0"
+  ],
+  "conclusion": "La evidencia permite bajar el requisito de Pi a >=1.7.0 (era conservador, sin verificación). Nada de lo que usa el framework exige 1.9.0: 148/148 checks del probe y el descubrimiento del agente funcionan igual en 1.7.0 y en 1.9.0."
+}

@@ -2,7 +2,7 @@
 name: fooday-repo-map
 description: Mapea un repositorio (módulos, puntos de entrada, dependencias) y devuelve una tabla de riesgo por módulo. Úsala antes de tocar código que no conoces.
 license: MIT
-compatibility: pi>=1.9.0
+compatibility: pi>=1.7.0
 metadata:
   fooday:
     id: fooday-repo-map

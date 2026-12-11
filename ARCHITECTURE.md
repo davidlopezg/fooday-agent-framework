@@ -1,6 +1,6 @@
 # fooday-agent-framework — Especificación técnica v0.1
 
-**Base verificada:** Pi `1.9.0` (`@earendil-works/pi-coding-agent`), pi-subagents `0.90.0`. Todo lo que sigue está contrastado con `docs/` de la instalación real y con `dist/core/package-manager.js` / `pi-subagents/src/agents/agents.js`.
+**Base verificada:** Pi `1.7.0` y `1.9.0` (`@earendil-works/pi-coding-agent`), pi-subagents `0.90.0`. Todo lo que sigue está contrastado con `docs/` de la instalación real y con `dist/core/package-manager.js` / `pi-subagents/src/agents/agents.js`. La compatibilidad con `1.7.0` (la versión que pinnea `fooday-shell`) está verificada con `tooling/probe.mjs` (148 checks en verde en cada versión) y con la carga real de la extensión + el descubrimiento del agente vía RPC; el resumen está en [`docs/evidencia/pi-compat-evidence.json`](./docs/evidencia/pi-compat-evidence.json).
 
 **Estado del documento:** FASE 0 (especificación) cerrada. FASE 1 pendiente de autorización.
 
@@ -117,7 +117,7 @@ name: fooday-audit-ux          # REQ · kebab-case, minúsculas/números/guiones
 description: Audita la usabilidad de una app y emite issues accionables.
                                # REQ · <=1024 chars
 license: MIT                   # OPT
-compatibility: pi>=1.9.0       # OPT
+compatibility: pi>=1.7.0       # OPT
 metadata:                      # OPT · namespace propio, Pi lo ignora
   fooday:
     id: fooday-audit-ux        # DEBE coincidir con MANIFEST.id
@@ -187,7 +187,7 @@ argument-hint: "<objetivo>"                                       # OPT
   "version": "0.1.0",
   "description": "Capacidades reutilizables de agente (skills, agentes, prompts) para Pi y otros hosts.",
   "license": "MIT",
-  "requires": { "pi": ">=1.9.0" },
+  "requires": { "pi": ">=1.7.0" },
   "capabilities": {
     "skills": [
       {
@@ -234,7 +234,7 @@ argument-hint: "<objetivo>"                                       # OPT
 {
   "$schema": "../../schemas/adapter.schema.json",
   "host": "pi",
-  "hostVersion": ">=1.9.0",
+  "hostVersion": ">=1.7.0",
   "contract": {
     "skills": "agent-skills/v1",
     "agents": "pi-subagents/v1",
@@ -604,7 +604,7 @@ Que un `SKILL.md` del núcleo sea cargable por un host que no sea Pi. En v0 esto
 | # | Riesgo | Prob. | Impacto | Mitigación |
 |---|---|---|---|---|
 | **R1** | **Shadowing**: un recurso del framework (rank 4, paquete) pierde contra un recurso del usuario (rank 3) con el mismo nombre | Media | Alto (funcionamiento distinto del esperado, sin error visible) | Prefijo `fooday-` obligatorio (D-B) + `E-SHADOW` que comprueba contra el entorno real + T3 |
-| **R2** | **Desfase de versión de Pi**: fooday-shell pinnea Pi 1.7.0; el instalado es 1.9.0. `pi.subagents.agents` y `resources_discover` **no están verificados en 1.7.0** | Media | Alto (el adaptador fallaría en el consumidor real) | `requires.pi` en manifest + `hostVersion` en adapter + `E-ADAPTER-VER`; el adaptador `pi` declara `hostVersion: ">=1.9.0"` hasta verificar 1.7.0 |
+| **R2** | ~~**Desfase de versión de Pi**: fooday-shell pinnea Pi 1.7.0~~ | Media | Alto (el adaptador fallaría en el consumidor real) | **Resuelto (2026-12-11)**: `resources_discover`, `pi.subagents.agents` y el resto de APIs usadas **sí existen en 1.7.0**; verificado con `tooling/probe.mjs` (148/148 checks en 1.7.0 y en 1.9.0) y con la carga real de la extensión + descubrimiento del agente vía RPC (`docs/evidencia/pi-compat-evidence.json`). El adaptador `pi` declara `hostVersion: ">=1.7.0"`; el requisito anterior era conservador |
 | **R3** | **Acoplamiento a internals de Pi** en `probe.mjs` (RPC, forma de `get_commands`) | Media | Bajo (solo afecta a la herramienta de prueba, no al framework) | `probe.mjs` aislado en `tooling/`, versionado contra la versión de Pi, falla explícito y loud; el framework en sí solo usa APIs públicas (manifiesto `package.json` + frontmatter nativo) |
 | **R4** | **Trust**: `.pi/settings.json`, `.pi/extensions`, `.pi/skills` exigen decisión de trust | Alta (si no se documenta) | Medio (el consumidor no ve los recursos y no sabe por qué) | Documentar el flujo `pi -a`; el modo M0 con flags **no** exige trust del proyecto; nunca auto-aprobar |
 | **R5** | **Rutas absolutas en settings** -> el proyecto se rompe si el repo se mueve | Media | Medio | Usar **rutas relativas** (`"packages": ["../../fooday-agent-framework"]`), que es justo lo que escribe `pi install` local; el validador detecta rutas absolutas en `settings.json` de proyecto |

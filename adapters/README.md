@@ -13,7 +13,7 @@ Sin adapter no hay reparto: una capacidad que ningún adapter expone no llega a 
 ```json
 {
   "host": "pi",
-  "hostVersion": ">=1.9.0",
+  "hostVersion": ">=1.7.0",
   "contract": {
     "skills": "agent-skills/v1",
     "agents": "pi-subagents/v1",
@@ -26,7 +26,7 @@ Sin adapter no hay reparto: una capacidad que ningún adapter expone no llega a 
 | Campo | Obligatorio | Significado |
 |---|---|---|
 | `host` | sí | Identificador del host en `kebab-case` (`pi`, `claude-code`, `codex`…). |
-| `hostVersion` | sí | Rango de versiones del host que este adapter soporta (`>=1.9.0`, `1.9.0`, `>=1.9.0 <2.0.0`, `1.x \|\| 2.x`). |
+| `hostVersion` | sí | Rango de versiones del host que este adapter soporta (`>=1.7.0`, `1.7.0`, `>=1.7.0 <2.0.0`, `1.x \|\| 2.x`). |
 | `contract` | sí | **Versión del formato** en que el host sirve cada tipo de capacidad. |
 | `exposes` | sí | `id`s de `MANIFEST.json` que este adapter sirve. |
 

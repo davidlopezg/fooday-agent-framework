@@ -73,7 +73,18 @@ describe("fooday-agent-framework · no regresión", () => {
       .sort();
     assert.deepEqual([...adapter.exposes].sort(), ids);
     assert.equal(adapter.host, "pi");
-    assert.equal(adapter.hostVersion, ">=1.9.0");
+    assert.equal(adapter.hostVersion, ">=1.7.0");
+  });
+
+  test("manifest, adapter y skill declaran la misma versión mínima de Pi", () => {
+    assert.equal(manifest.requires?.pi, ">=1.7.0");
+    const skill = readFileSync(
+      join(REPO, "capabilities", "skills", "fooday-repo-map", "SKILL.md"),
+      "utf8"
+    );
+    const match = skill.match(/^compatibility:\s*pi(>=[\d.]+)\s*$/m);
+    assert.ok(match, "la skill debe declarar compatibility: pi>=X.Y.Z");
+    assert.equal(match[1], ">=1.7.0");
   });
 
   test("el contrato del adaptador sigue declarando las tres familias", () => {

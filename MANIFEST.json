@@ -5,7 +5,7 @@
   "description": "Capacidades reutilizables de agente (skills, agentes y prompts) para Pi Coding Agent y otros hosts.",
   "license": "MIT",
   "requires": {
-    "pi": ">=1.9.0"
+    "pi": ">=1.7.0"
   },
   "capabilities": {
     "skills": [

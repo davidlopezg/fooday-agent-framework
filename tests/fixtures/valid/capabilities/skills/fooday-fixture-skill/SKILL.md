@@ -2,7 +2,7 @@
 name: fooday-fixture-skill
 description: Skill mínima usada por las pruebas del verificador.
 license: MIT
-compatibility: pi>=1.9.0
+compatibility: pi>=1.7.0
 metadata:
   fooday:
     id: fooday-fixture-skill
