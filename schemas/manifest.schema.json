@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fooday.dev/schemas/manifest.schema.json",
+  "title": "fooday-agent-framework MANIFEST",
+  "description": "Índice canónico de capacidades del framework. Neutro respecto al host.",
+  "type": "object",
+  "required": ["name", "version", "description", "license", "requires", "capabilities"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "type": "string",
+      "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "requires": {
+      "type": "object",
+      "required": ["pi"],
+      "additionalProperties": false,
+      "properties": {
+        "pi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": ["skills", "agents", "prompts"],
+      "additionalProperties": false,
+      "properties": {
+        "skills": { "type": "array", "items": { "$ref": "#/$defs/capability" } },
+        "agents": { "type": "array", "items": { "$ref": "#/$defs/capability" } },
+        "prompts": { "type": "array", "items": { "$ref": "#/$defs/capability" } }
+      }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "required": ["id", "path", "description", "requires", "conflicts"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^capabilities/(skills|agents|prompts)/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "requires": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$" }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$" }
+        },
+        "maturity": {
+          "enum": ["draft", "beta", "stable"]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fooday.dev/schemas/skill.schema.json",
+  "title": "Skill frontmatter (Agent Skills)",
+  "description": "Contrato del frontmatter de capabilities/skills/<id>/SKILL.md.",
+  "type": "object",
+  "required": ["name", "description"],
+  "additionalProperties": true,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "license": { "type": "string", "maxLength": 60 },
+    "compatibility": { "type": "string", "maxLength": 60 },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "fooday": {
+          "type": "object",
+          "required": ["id"],
+          "additionalProperties": true,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 64
+            },
+            "maturity": { "enum": ["draft", "beta", "stable"] },
+            "requires": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$" }
+            },
+            "conflicts": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$" }
+            },
+            "owner": { "type": "string", "maxLength": 60 }
+          }
+        }
+      }
+    },
+    "allowed-tools": { "type": "string", "maxLength": 200 },
+    "disable-model-invocation": { "type": "boolean" }
+  }
+}

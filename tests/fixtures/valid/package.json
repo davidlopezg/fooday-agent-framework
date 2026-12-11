@@ -1,0 +1,21 @@
+{
+  "name": "fooday-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "capabilities",
+    "schemas",
+    "adapters",
+    "tooling",
+    "MANIFEST.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": ["./adapters/pi/extensions/*.ts"],
+    "skills": ["./capabilities/skills"],
+    "prompts": ["./capabilities/prompts/*.md"],
+    "subagents": { "agents": ["./capabilities/agents"] }
+  }
+}

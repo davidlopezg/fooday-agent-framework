@@ -1,0 +1,39 @@
+{
+  "name": "fooday-fixture",
+  "version": "0.1.0",
+  "description": "Fixture mínimo y válido usado por las pruebas del verificador.",
+  "license": "MIT",
+  "requires": { "pi": ">=1.9.0" },
+  "capabilities": {
+    "skills": [
+      {
+        "id": "fooday-fixture-skill",
+        "path": "capabilities/skills/fooday-fixture-skill",
+        "description": "Skill mínima de prueba.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "beta"
+      }
+    ],
+    "agents": [
+      {
+        "id": "fooday-fixture-agent",
+        "path": "capabilities/agents/fooday-fixture-agent.md",
+        "description": "Agente mínimo de prueba.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "beta"
+      }
+    ],
+    "prompts": [
+      {
+        "id": "fooday-fixture-prompt",
+        "path": "capabilities/prompts/fooday-fixture-prompt.md",
+        "description": "Prompt mínimo de prueba.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "beta"
+      }
+    ]
+  }
+}

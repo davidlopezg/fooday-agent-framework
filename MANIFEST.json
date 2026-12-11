@@ -1,0 +1,40 @@
+{
+  "$schema": "./schemas/manifest.schema.json",
+  "name": "fooday-agent-framework",
+  "version": "0.1.0",
+  "description": "Capacidades reutilizables de agente (skills, agentes y prompts) para Pi Coding Agent y otros hosts.",
+  "license": "MIT",
+  "requires": {
+    "pi": ">=1.9.0"
+  },
+  "capabilities": {
+    "skills": [
+      {
+        "id": "fooday-repo-map",
+        "path": "capabilities/skills/fooday-repo-map",
+        "description": "Mapea un repositorio: módulos, puntos de entrada, dependencias y riesgo por módulo.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "beta"
+      }
+    ],
+    "agents": [
+      {
+        "id": "fooday-explorer",
+        "path": "capabilities/agents/fooday-explorer.md",
+        "description": "Agente de solo lectura que explora un repositorio y devuelve un mapa de módulos con riesgos.",
+        "requires": [],
+        "conflicts": []
+      }
+    ],
+    "prompts": [
+      {
+        "id": "fooday-plan",
+        "path": "capabilities/prompts/fooday-plan.md",
+        "description": "Genera un plan de trabajo (pasos, archivos tocados, riesgos) a partir de un objetivo.",
+        "requires": [],
+        "conflicts": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fooday.dev/schemas/prompt.schema.json",
+  "title": "Prompt template frontmatter (Pi)",
+  "description": "Contrato del frontmatter de capabilities/prompts/<id>.md. El nombre del comando es el nombre del archivo.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "description": { "type": "string", "maxLength": 1024 },
+    "argument-hint": { "type": "string", "maxLength": 120 }
+  }
+}

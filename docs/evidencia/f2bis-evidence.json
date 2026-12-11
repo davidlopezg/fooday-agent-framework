@@ -1,0 +1,625 @@
+{
+  "generado": "2026-12-11T10:55:35.612Z",
+  "host": {
+    "node": "v26.3.1",
+    "pi": "1.9.0",
+    "plataforma": "android 5.10.246-android12-9-00012-g730d06ec05ff-ab15159037"
+  },
+  "workspace": {
+    "tmp": "/data/data/com.termux/files/usr/tmp/f2bis-run",
+    "agentDir": "/data/data/com.termux/files/usr/tmp/f2bis-run/agent",
+    "proyectoPrueba": "/data/data/com.termux/files/usr/tmp/f2bis-run/work/demo-project",
+    "framework": "/data/data/com.termux/files/home/repos/fooday-agent-framework",
+    "psTemp": "/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp"
+  },
+  "pi_subagents": {
+    "solicitado": "0.90.0",
+    "instalado": "0.90.0",
+    "tarball": "https://registry.npmjs.org/pi-subagents/-/pi-subagents-0.90.0.tgz",
+    "integrity_esperada": "sha512-C8fc4uXluFCiE9GhTlepSeYPOCZ44v4DfUMa8KTy7DS/6YKGay+ap96d7BzenlkUlM17dnlLUtbB5DlDJOMJ5Q==",
+    "integrity_calculada": "sha512-C8fc4uXluFCiE9GhTlepSeYPOCZ44v4DfUMa8KTy7DS/6YKGay+ap96d7BzenlkUlM17dnlLUtbB5DlDJOMJ5Q==",
+    "integrity_ok": true,
+    "rutaAislada": "/data/data/com.termux/files/usr/tmp/f2bis-run/agent/npm/node_modules/pi-subagents"
+  },
+  "sesion": {
+    "comando": "/run fooday-explorer Explora este repositorio y devuelve el mapa de módulos que exige tu contrato de aceptación.",
+    "cwd": "/data/data/com.termux/files/usr/tmp/f2bis-run/work/demo-project",
+    "env": {
+      "PI_OFFLINE": "1",
+      "PI_SUBAGENTS_TEMP_ROOT": "/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp"
+    },
+    "disposition": "handled",
+    "registros": 347,
+    "timeout": false,
+    "textoSubagente": 37173,
+    "textoPadre": 0,
+    "modulosMencionados": [
+      "src/core/parser.js",
+      "src/core/util.js",
+      "src/services/payments.js",
+      "src/db/migrate.js"
+    ],
+    "herramientasPadre": [],
+    "herramientasSubagente": [
+      "read",
+      "find",
+      "grep"
+    ]
+  },
+  "artefactos": [
+    ".last-cleanup",
+    "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_input.md",
+    "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_meta.json",
+    "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_output.md",
+    "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_transcript.jsonl",
+    "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_input.md",
+    "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_meta.json",
+    "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_output.md",
+    "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_transcript.jsonl"
+  ],
+  "verificaciones": [
+    {
+      "id": "tmp-existe",
+      "ok": true,
+      "message": "directorio temporal disponible",
+      "detail": "/data/data/com.termux/files/usr/tmp/f2bis-run"
+    },
+    {
+      "id": "tmp-fuera-del-repo",
+      "ok": true,
+      "message": "el workspace temporal está fuera del repo",
+      "detail": {
+        "tmp": "/data/data/com.termux/files/usr/tmp/f2bis-run",
+        "repo": "/data/data/com.termux/files/home/repos/fooday-agent-framework"
+      }
+    },
+    {
+      "id": "proyecto-creado",
+      "ok": true,
+      "message": "proyecto de prueba creado en el temporal",
+      "detail": "/data/data/com.termux/files/usr/tmp/f2bis-run/work/demo-project"
+    },
+    {
+      "id": "npm-view-ok",
+      "ok": true,
+      "message": "npm expone pi-subagents@0.90.0",
+      "detail": {
+        "version": "0.90.0",
+        "integrity": "sha512-C8fc4uXluFCiE9GhTlepSeYPOCZ44v4DfUMa8KTy7DS/6YKGay+ap96d7BzenlkUlM17dnlLUtbB5DlDJOMJ5Q=="
+      }
+    },
+    {
+      "id": "npm-pack-ok",
+      "ok": true,
+      "message": "tarball descargado",
+      "detail": "/data/data/com.termux/files/usr/tmp/f2bis-run/ps-install/pi-subagents-0.90.0.tgz"
+    },
+    {
+      "id": "integridad-sha512",
+      "ok": true,
+      "message": "el sha512 del tarball coincide con dist.integrity del registro",
+      "detail": {
+        "esperado": "sha512-C8fc4uXluFCiE9GhTlepSeYPOCZ44v4DfUMa8KTy7DS/6YKGay+ap96d7BzenlkUlM17dnlLUtbB5DlDJOMJ5Q==",
+        "calculado": "sha512-C8fc4uXluFCiE9GhTlepSeYPOCZ44v4DfUMa8KTy7DS/6YKGay+ap96d7BzenlkUlM17dnlLUtbB5DlDJOMJ5Q=="
+      }
+    },
+    {
+      "id": "npm-install-ok",
+      "ok": true,
+      "message": "pi-subagents instalado en el temporal",
+      "detail": ""
+    },
+    {
+      "id": "version-instalada",
+      "ok": true,
+      "message": "la copia instalada es 0.90.0",
+      "detail": "0.90.0"
+    },
+    {
+      "id": "bundle-presente",
+      "ok": true,
+      "message": "el bundle de la extensión está presente",
+      "detail": null
+    },
+    {
+      "id": "declara-extension-y-agentes",
+      "ok": true,
+      "message": "el paquete del framework declara extensión y agentes, y las rutas existen",
+      "detail": {
+        "extensions": [
+          "./adapters/pi/extensions/*.ts"
+        ],
+        "agentes": [
+          "./capabilities/agents"
+        ],
+        "ficherosExtension": 1,
+        "ficherosAgente": [
+          "/data/data/com.termux/files/home/repos/fooday-agent-framework/capabilities/agents"
+        ]
+      }
+    },
+    {
+      "id": "copia-aislada-en-agent-dir",
+      "ok": true,
+      "message": "la copia de pi-subagents vive en el agent-dir temporal",
+      "detail": "/data/data/com.termux/files/usr/tmp/f2bis-run/agent/npm/node_modules/pi-subagents"
+    },
+    {
+      "id": "credenciales-copiadas",
+      "ok": true,
+      "message": "auth.json copiado al temporal (sin escritura en el original)",
+      "detail": null
+    },
+    {
+      "id": "registro-en-settings-temp",
+      "ok": true,
+      "message": "el agent-dir temporal declara pi-subagents 0.90.0 y el framework por ruta",
+      "detail": {
+        "settings": "/data/data/com.termux/files/usr/tmp/f2bis-run/agent/settings.json",
+        "packages": [
+          "npm:pi-subagents@0.90.0",
+          "/data/data/com.termux/files/home/repos/fooday-agent-framework"
+        ]
+      }
+    },
+    {
+      "id": "huella-antes-capturada",
+      "ok": true,
+      "message": "huella capturada de 38 rutas",
+      "detail": [
+        "pi-global",
+        "fooday-shell",
+        "framework",
+        "repo:.atl",
+        "repo:.pi",
+        "repo:HabitQuest",
+        "repo:Sistemasoa",
+        "repo:_bak-landing",
+        "repo:_inspect",
+        "repo:afiliacion",
+        "repo:app-menu",
+        "repo:appsalud",
+        "repo:bolsa",
+        "repo:browser-use",
+        "repo:culinary-time-machine",
+        "repo:demandadavidmanas",
+        "repo:es-verd",
+        "repo:fooday-crm",
+        "repo:fooday-intelligence-core",
+        "repo:fooday-n8n",
+        "repo:fooday-productivity",
+        "repo:fooday-tui",
+        "repo:fooday-web",
+        "repo:fusion-harness",
+        "repo:gentelpi",
+        "repo:gogcli",
+        "repo:ivan",
+        "repo:lacotonera",
+        "repo:migracion-odoo",
+        "repo:presntacionjoan",
+        "repo:restauranteia",
+        "repo:restauranteia-live",
+        "repo:ritual-datos",
+        "repo:soldenit-biblioteca",
+        "repo:soldenit-instagram",
+        "repo:soldenit-web-admin",
+        "repo:verificador",
+        "repo:whisper-cpp"
+      ]
+    },
+    {
+      "id": "pi-arranca-en-rpc",
+      "ok": true,
+      "message": "Pi arranca en modo RPC con el agent-dir aislado",
+      "detail": {
+        "code": 143,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "pi-subagents-cargado",
+      "ok": true,
+      "message": "los comandos de pi-subagents están registrados (extensión aislada cargada)",
+      "detail": [
+        "subagents-watchdog",
+        "subagents",
+        "run",
+        "subagent-cost",
+        "subagents-doctor",
+        "subagents-inspect-rpc",
+        "subagents-guide",
+        "subagents-refine",
+        "subagents-fleet",
+        "subagents-detach",
+        "subagents-stop",
+        "subagents-steer",
+        "subagents-models",
+        "subagents-profiles",
+        "subagents-load-profile",
+        "subagents-refresh-provider-models",
+        "subagents-generate-profiles",
+        "subagents-check-profile",
+        "skill:pi-subagents"
+      ]
+    },
+    {
+      "id": "framework-extension-cargada",
+      "ok": true,
+      "message": "la extensión propia del framework está registrada en la sesión aislada",
+      "detail": [
+        "fooday-doctor",
+        "fooday-plan",
+        "skill:fooday-repo-map"
+      ]
+    },
+    {
+      "id": "skills-del-framework-visibles",
+      "ok": true,
+      "message": "las skills del framework están visibles",
+      "detail": [
+        "skill:create-app",
+        "skill:develop-app",
+        "skill:manage-app",
+        "skill:publish-app",
+        "skill:use-twenty-mcp",
+        "skill:council-mode",
+        "skill:pi-subagents",
+        "skill:fooday-repo-map"
+      ]
+    },
+    {
+      "id": "doctor-respondio",
+      "ok": true,
+      "message": "el comando /subagents-doctor devolvió un informe",
+      "detail": {
+        "chars": 4641,
+        "preview": "Running subagent...\nRunning subagent...\n## Subagent result\n\nSubagents doctor report\n\nRuntime\n- cwd: /data/data/com.termux/files/usr/tmp/f2bis-run/work/demo-project\n- async support: available\n- configured session dir: not configured\n- current session file: not available\n- current session dir: not ava"
+      }
+    },
+    {
+      "id": "doctor-ve-fooday-explorer",
+      "ok": true,
+      "message": "el doctor de pi-subagents descubre agentes contributed por el paquete del framework (ámbito package)",
+      "detail": {
+        "agentesEnPaquete": "1"
+      }
+    },
+    {
+      "id": "doctor-sin-errores-de-config",
+      "ok": true,
+      "message": "el doctor no reporta errores de configuración para fooday-explorer",
+      "detail": null
+    },
+    {
+      "id": "doctor-sin-agentes-invalidos",
+      "ok": true,
+      "message": "el doctor no descarta ningún agente por frontmatter inválido",
+      "detail": []
+    },
+    {
+      "id": "slash-handleado-por-extension",
+      "ok": true,
+      "message": "Pi entrega el comando a la extensión (disposition=handled), no al modelo padre",
+      "detail": {
+        "disposition": "handled"
+      }
+    },
+    {
+      "id": "padre-no-hizo-el-trabajo",
+      "ok": true,
+      "message": "el agente padre no ejecutó ninguna herramienta (el trabajo es del subagente)",
+      "detail": {
+        "parentTools": [],
+        "parentChars": 0
+      }
+    },
+    {
+      "id": "subagente-produjo-salida",
+      "ok": true,
+      "message": "el subagente devolvió un resultado",
+      "detail": {
+        "chars": 37173,
+        "preview": "## Subagent result\n\nRun fan-out: 1/64 used, 63 remaining\nWorkflow completed.\n\nReturn:\n{\n  \"key\": \"run\",\n  \"ok\": true,\n  \"asyncDir\": \"/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/async-subagent-runs/e4eb27a2-3044-42c3-91c2-a02d8c70aa63\",\n  \"agent\": \"fooday-agent-framework.fooday-explorer\",\n "
+      }
+    },
+    {
+      "id": "analisis-real-de-modulos",
+      "ok": true,
+      "message": "la salida del subagente nombra al menos 3 módulos reales del proyecto explorado",
+      "detail": {
+        "mencionados": [
+          "src/core/parser.js",
+          "src/core/util.js",
+          "src/services/payments.js",
+          "src/db/migrate.js"
+        ]
+      }
+    },
+    {
+      "id": "entrypoint-detectado",
+      "ok": true,
+      "message": "la salida identifica el entrypoint",
+      "detail": null
+    },
+    {
+      "id": "riesgo-alto-justificado",
+      "ok": true,
+      "message": "la salida justifica al menos un riesgo alto",
+      "detail": null
+    },
+    {
+      "id": "salida-en-espanol",
+      "ok": true,
+      "message": "la salida está redactada en español (contrato del agente)",
+      "detail": null
+    },
+    {
+      "id": "artefactos-del-subagente",
+      "ok": true,
+      "message": "pi-subagents escribió los artefactos de la ejecución dentro del temporal",
+      "detail": [
+        ".last-cleanup",
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_input.md",
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_meta.json",
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_output.md",
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_transcript.jsonl",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_input.md",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_meta.json",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_output.md",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_transcript.jsonl"
+      ]
+    },
+    {
+      "id": "artefactos-nombran-al-agente",
+      "ok": true,
+      "message": "los artefactos identifican al agente fooday-explorer",
+      "detail": [
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_input.md",
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_meta.json",
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_output.md",
+        "b1bbcb07-060e-4905-bc90-f6aaafe0a2ad_fooday-agent-framework.fooday-explorer_transcript.jsonl",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_input.md",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_meta.json",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_output.md",
+        "e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_transcript.jsonl"
+      ]
+    },
+    {
+      "id": "agente-cargado-in-place",
+      "ok": true,
+      "message": "el agente ejecutado es el del repo del framework (sin copias, ámbito de paquete y prompt del framework)",
+      "detail": {
+        "copias": [],
+        "sinCopias": true,
+        "idConAmbitoDePaquete": true,
+        "promptDelFramework": true,
+        "marcador": "Cartógrafo"
+      }
+    },
+    {
+      "id": "transcript-del-hijo-disponible",
+      "ok": true,
+      "message": "se localizó el transcript del subagente",
+      "detail": "/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/artifacts/e4eb27a2-3044-42c3-91c2-a02d8c70aa63_fooday-agent-framework.fooday-explorer_transcript.jsonl"
+    },
+    {
+      "id": "sin-herramientas-prohibidas",
+      "ok": true,
+      "message": "el subagente sólo usó herramientas permitidas (read/grep/find)",
+      "detail": {
+        "herramientas": [
+          "read",
+          "find",
+          "grep"
+        ]
+      }
+    },
+    {
+      "id": "subagente-leyo-el-proyecto",
+      "ok": true,
+      "message": "el subagente leyó el proyecto con sus herramientas de solo lectura",
+      "detail": {
+        "herramientas": [
+          "read",
+          "find",
+          "grep"
+        ]
+      }
+    },
+    {
+      "id": "entorno-global-sin-cambios",
+      "ok": true,
+      "message": "~/.pi/agent no ha cambiado (ni contenidos, ni mtime)",
+      "detail": {
+        "añadidos": [],
+        "eliminados": []
+      }
+    },
+    {
+      "id": "fooday-shell-sin-cambios",
+      "ok": true,
+      "message": "fooday-shell no ha cambiado",
+      "detail": {
+        "añadidos": [],
+        "eliminados": []
+      }
+    },
+    {
+      "id": "framework-sin-cambios",
+      "ok": true,
+      "message": "el repo del framework no ha cambiado durante la prueba",
+      "detail": {
+        "añadidos": [],
+        "eliminados": []
+      }
+    },
+    {
+      "id": "otros-repos-sin-cambios",
+      "ok": true,
+      "message": "ninguno de los 35 repos siblings ha cambiado",
+      "detail": []
+    },
+    {
+      "id": "clasificacion-cubierta",
+      "ok": true,
+      "message": "todo fallo tiene una causa clasificada",
+      "detail": []
+    }
+  ],
+  "clasificacion": [],
+  "diferencias": {
+    "pi-global": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "fooday-shell": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "framework": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:.atl": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:.pi": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:HabitQuest": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:Sistemasoa": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:_bak-landing": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:_inspect": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:afiliacion": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:app-menu": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:appsalud": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:bolsa": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:browser-use": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:culinary-time-machine": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:demandadavidmanas": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:es-verd": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:fooday-crm": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:fooday-intelligence-core": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:fooday-n8n": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:fooday-productivity": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:fooday-tui": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:fooday-web": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:fusion-harness": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:gentelpi": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:gogcli": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:ivan": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:lacotonera": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:migracion-odoo": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:presntacionjoan": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:restauranteia": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:restauranteia-live": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:ritual-datos": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:soldenit-biblioteca": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:soldenit-instagram": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:soldenit-web-admin": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:verificador": {
+      "añadidos": [],
+      "eliminados": []
+    },
+    "repo:whisper-cpp": {
+      "añadidos": [],
+      "eliminados": []
+    }
+  },
+  "nota": "Evidencia saneada: sin credenciales. El volcado íntegro de la sesión (run.jsonl, 523 KB) quedó en el temporal y se eliminó al terminar."
+}

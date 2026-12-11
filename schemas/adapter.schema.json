@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fooday.dev/schemas/adapter.schema.json",
+  "title": "Adapter descriptor",
+  "description": "Contrato de adapters/<host>/adapter.json.",
+  "type": "object",
+  "required": ["host", "hostVersion", "contract", "exposes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "host": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 40
+    },
+    "hostVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skills": { "type": "string", "maxLength": 40 },
+        "agents": { "type": "string", "maxLength": 40 },
+        "prompts": { "type": "string", "maxLength": 40 }
+      }
+    },
+    "exposes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 64
+      }
+    },
+    "commands": {
+      "description": "Comandos que el adaptador registra en el host.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 64
+      }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+Running subagent...
+Running subagent...
+## Subagent result
+
+Subagents doctor report
+
+Runtime
+- cwd: /data/data/com.termux/files/usr/tmp/f2bis-run/work/demo-project
+- async support: available
+- configured session dir: not configured
+- current session file: not available
+- current session dir: not available
+- current session id: 01a264b8-cc1f-73ea-878a-4afbbbf93f68
+
+Filesystem
+- temp root: ok (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp)
+- async runs: ok (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/async-subagent-runs)
+- results: ok (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/async-subagent-results)
+- chain runs: missing (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/chain-runs)
+
+Discovery
+- agents: total 14 (builtin 13, package 1, user 0, project 0)
+- skills: total 7 (user 5, user-package 2)
+
+Spawn budget
+- usage: unlimited
+- recent grants: none
+- reset boundary: a new parent session resets usage and grants; compaction does not
+
+Run fan-out budget
+- configured limit: 64 (default)
+- usage: available after a run starts
+- reset boundary: cumulative claims are never released; a new top-level run creates a new budget
+
+Active async capacity
+- usage: 0/unlimited used
+- scope: top-level async runs in the current parent session; foreground and nested workflow children are not charged again
+- release: terminal state plus matching observed process-terminal proof, or abandoned-timeout for failed runs with a dead runner PID and stale activity when enabled; false keeps unknown-proof slots
+
+Workflow script
+- launch: write a ```js workflow block in the reply, then call subagent({ workflow: true }); or pass a file as workflow: "./path.js"
+- helpers: runs.run, runs.all, runs.steer, runs.status, runs.ref/refs, emit, console
+- recovery: if runs.all is missing, reload or update pi-subagents; await Promise.all([runs.run(...)]) is also supported
+
+Permission system
+- root parent session: not set (healthy) — detached forwarding is attached at runner launch
+- foreground external ask forwarding: unavailable until the permission extension supports a session-scoped target
+- subagent process: no
+
+Intercom bridge
+- bridge: active
+- mode: always; context: unspecified
+- orchestrator target: subagent-chat-01a264b8-cc1f-73ea
+- supervisor channel: available (native:pi-subagents-supervisor-channel)
+## Subagent result
+
+Subagents doctor report
+
+Runtime
+- cwd: /data/data/com.termux/files/usr/tmp/f2bis-run/work/demo-project
+- async support: available
+- configured session dir: not configured
+- current session file: not available
+- current session dir: not available
+- current session id: 01a264b8-cc1f-73ea-878a-4afbbbf93f68
+
+Filesystem
+- temp root: ok (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp)
+- async runs: ok (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/async-subagent-runs)
+- results: ok (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/async-subagent-results)
+- chain runs: missing (/data/data/com.termux/files/usr/tmp/f2bis-run/ps-temp/chain-runs)
+
+Discovery
+- agents: total 14 (builtin 13, package 1, user 0, project 0)
+- skills: total 7 (user 5, user-package 2)
+
+Spawn budget
+- usage: unlimited
+- recent grants: none
+- reset boundary: a new parent session resets usage and grants; compaction does not
+
+Run fan-out budget
+- configured limit: 64 (default)
+- usage: available after a run starts
+- reset boundary: cumulative claims are never released; a new top-level run creates a new budget
+
+Active async capacity
+- usage: 0/unlimited used
+- scope: top-level async runs in the current parent session; foreground and nested workflow children are not charged again
+- release: terminal state plus matching observed process-terminal proof, or abandoned-timeout for failed runs with a dead runner PID and stale activity when enabled; false keeps unknown-proof slots
+
+Workflow script
+- launch: write a ```js workflow block in the reply, then call subagent({ workflow: true }); or pass a file as workflow: "./path.js"
+- helpers: runs.run, runs.all, runs.steer, runs.status, runs.ref/refs, emit, console
+- recovery: if runs.all is missing, reload or update pi-subagents; await Promise.all([runs.run(...)]) is also supported
+
+Permission system
+- root parent session: not set (healthy) — detached forwarding is attached at runner launch
+- foreground external ask forwarding: unavailable until the permission extension supports a session-scoped target
+- subagent process: no
+
+Intercom bridge
+- bridge: active
+- mode: always; context: unspecified
+- orchestrator target: subagent-chat-01a264b8-cc1f-73ea
+- supervisor channel: available (native:pi-subagents-supervisor-channel)

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fooday.dev/schemas/agent.schema.json",
+  "title": "Agente frontmatter (pi-subagents)",
+  "description": "Contrato del frontmatter de capabilities/agents/<id>.md.",
+  "type": "object",
+  "required": ["name", "description"],
+  "additionalProperties": true,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "package": { "type": "string", "maxLength": 64 },
+    "advertise": { "type": "boolean" },
+    "tools": { "type": "string", "maxLength": 300 },
+    "excludeTools": { "type": "string", "maxLength": 300 },
+    "model": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^(inherit|[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+)$",
+      "description": "Id de modelo del host (`provider/model`) o `inherit` para heredar el del padre. Un id que no exista aborta la ejecución."
+    },
+    "thinking": { "type": "string", "maxLength": 20 },
+    "systemPromptMode": { "enum": ["replace", "append"] },
+    "inheritProjectContext": { "type": "boolean" },
+    "inheritGlobalContext": { "type": "boolean" },
+    "inheritSkills": { "type": "boolean" },
+    "skills": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^fooday-[a-z0-9]+(-[a-z0-9]+)*$" }
+    },
+    "acceptance": {
+      "description": "Contrato de aceptación de pi-subagents (src/runs/shared/acceptance.js). Un string es un nivel; un objeto permite declarar criterios y evidencias.",
+      "oneOf": [
+        { "type": "string", "enum": ["auto", "none", "attested", "checked", "verified"] },
+        { "$ref": "#/$defs/acceptanceObject" }
+      ]
+    },
+    "acceptanceRole": { "enum": ["read-only", "writer"] },
+    "defaultReads": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 200 }
+    },
+    "defaultProgress": { "type": "boolean" },
+    "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 3600000 },
+    "toolTimeoutMs": { "type": "integer", "minimum": 1000, "maximum": 3600000 },
+    "maxSubagentDepth": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "async": { "type": "boolean" },
+    "interactive": { "type": "boolean" }
+  },
+  "$defs": {
+    "acceptanceObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level"],
+      "properties": {
+        "level": { "enum": ["auto", "none", "attested", "checked", "verified"] },
+        "report": { "enum": ["on", "off"] },
+        "preserveStagedIndex": { "type": "boolean" },
+        "reason": { "type": "string", "minLength": 1 },
+        "criteria": { "type": "array", "items": { "$ref": "#/$defs/acceptanceCriterion" } },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidenceKind" } },
+        "verify": { "type": "array", "items": { "$ref": "#/$defs/acceptanceCommand" } },
+        "review": { "$ref": "#/$defs/acceptanceReview" },
+        "stopRules": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "acceptanceCriterion": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "must"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "must": { "type": "string", "minLength": 1 },
+            "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidenceKind" } },
+            "severity": { "enum": ["required", "recommended"] }
+          }
+        }
+      ]
+    },
+    "acceptanceCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "command"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "command": { "type": "string", "minLength": 1 },
+        "timeoutMs": { "type": "integer", "minimum": 1 },
+        "cwd": { "type": "string" },
+        "env": { "type": "object" },
+        "allowFailure": { "type": "boolean" },
+        "output": { "const": "json" },
+        "schema": { "type": "object" }
+      }
+    },
+    "acceptanceReview": {
+      "oneOf": [
+        { "const": false },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "agent": { "type": "string" },
+            "focus": { "type": "string" },
+            "required": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "evidenceKind": {
+      "enum": [
+        "changed-files",
+        "tests-added",
+        "commands-run",
+        "validation-output",
+        "residual-risks",
+        "no-staged-files",
+        "diff-summary",
+        "review-findings",
+        "manual-notes"
+      ]
+    }
+  }
+}

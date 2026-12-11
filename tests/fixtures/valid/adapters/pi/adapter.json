@@ -1,0 +1,11 @@
+{
+  "host": "pi",
+  "hostVersion": ">=1.9.0",
+  "contract": {
+    "skills": "agent-skills/v1",
+    "agents": "pi-subagents/v1",
+    "prompts": "pi-prompt/v1"
+  },
+  "exposes": ["fooday-fixture-skill", "fooday-fixture-agent", "fooday-fixture-prompt"],
+  "commands": ["fooday-fixture-doctor"]
+}

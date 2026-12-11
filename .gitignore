@@ -1,0 +1,13 @@
+# Node
+node_modules/
+npm-debug.log*
+*.log
+
+# Pi / local
+.pi/
+tmp/
+*.tmp
+
+# Sistema
+.DS_Store
+Thumbs.db

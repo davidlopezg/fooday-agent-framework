@@ -1,0 +1,59 @@
+{
+  "name": "fooday-agent-framework",
+  "version": "0.1.0",
+  "description": "Capacidades reutilizables de agente (skills, agentes y prompts) para Pi Coding Agent y otros hosts.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "files": [
+    "capabilities",
+    "schemas",
+    "adapters",
+    "tooling",
+    "MANIFEST.json",
+    "README.md",
+    "ARCHITECTURE.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "pi-package",
+    "fooday",
+    "agents",
+    "skills",
+    "prompts"
+  ],
+  "pi": {
+    "extensions": [
+      "./adapters/pi/extensions/*.ts"
+    ],
+    "skills": [
+      "./capabilities/skills"
+    ],
+    "prompts": [
+      "./capabilities/prompts/*.md"
+    ],
+    "subagents": {
+      "agents": [
+        "./capabilities/agents"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "scripts": {
+    "verify": "node tooling/verify.mjs",
+    "verify:env": "node tooling/verify.mjs --env",
+    "test": "node --test",
+    "test:mutation": "node --test --test-name-pattern=detecta",
+    "probe": "node tooling/probe.mjs",
+    "pack:check": "node tooling/package.mjs --check"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
