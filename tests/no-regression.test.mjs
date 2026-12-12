@@ -32,6 +32,8 @@ const CONTRATO = {
   ],
   // F6 · piloto: se añade fooday-explorador (migración del agente «explorador» de equipo-dev).
   // F7 · se añaden los otros cuatro roles del equipo (oraculo, planificador, constructor, revisor).
+  // F9 · se añade fooday-refinador (modo «/fooday-issue-refine»: analiza y propone la
+  //      especificación de una issue; no escribe código ni toca GitHub sin aprobación).
   agents: [
     { id: "fooday-explorer", path: "capabilities/agents/fooday-explorer.md" },
     { id: "fooday-explorador", path: "capabilities/agents/fooday-explorador.md" },
@@ -39,6 +41,7 @@ const CONTRATO = {
     { id: "fooday-planificador", path: "capabilities/agents/fooday-planificador.md" },
     { id: "fooday-constructor", path: "capabilities/agents/fooday-constructor.md" },
     { id: "fooday-revisor", path: "capabilities/agents/fooday-revisor.md" },
+    { id: "fooday-refinador", path: "capabilities/agents/fooday-refinador.md" },
   ],
   prompts: [{ id: "fooday-plan", path: "capabilities/prompts/fooday-plan.md" }],
 };

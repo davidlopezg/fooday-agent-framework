@@ -124,6 +124,17 @@ function handle() {
     return { code: 0, out: JSON.stringify(issue) };
   }
 
+  if (cmd === "issue" && sub === "edit") {
+    const number = args[2];
+    const issue = state.issues?.[number];
+    if (!issue) return { code: 1, err: "no issue found for #" + number };
+    const body = flag("--body");
+    if (body !== null) issue.body = body;
+    state.editedIssues = [...(state.editedIssues ?? []), { number: Number(number), body: issue.body }];
+    save();
+    return { code: 0, out: "https://github.com/" + (state.repo ?? "owner/repo") + "/issues/" + number + "\\n" };
+  }
+
   if (cmd === "label" && sub === "list") {
     return { code: 0, out: JSON.stringify((state.labels ?? []).map((name) => ({ name }))) };
   }

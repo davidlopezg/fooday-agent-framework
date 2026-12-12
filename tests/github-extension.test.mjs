@@ -92,6 +92,70 @@ describe("interfaz · comando /fooday-issue", () => {
   });
 });
 
+describe("interfaz · comando /fooday-issue-refine", () => {
+  const REFINE_EXTENSION = "adapters/pi/extensions/fooday-issue-refine.ts";
+
+  it("la extensión existe y registra el comando", () => {
+    const source = read(REFINE_EXTENSION);
+    assert.match(source, /registerCommand\("fooday-issue-refine"/);
+    assert.match(source, /fooday-issue-refine/);
+  });
+
+  it("el adaptador declara el comando y el agente refinador", () => {
+    const adapter = readJson("adapters/pi/adapter.json");
+    assert.ok(adapter.commands.includes("fooday-issue-refine"), "el adaptador debe declarar el comando");
+    assert.ok(adapter.exposes.includes("fooday-refinador"), "el adaptador debe exponer el agente refinador");
+
+    const manifest = readJson("MANIFEST.json");
+    const agent = manifest.capabilities.agents.find((entry) => entry.id === "fooday-refinador");
+    assert.ok(agent, "el manifiesto debe declarar el agente refinador");
+    assert.equal(fs.existsSync(path.join(REPO, agent.path)), true, "el archivo del agente debe existir");
+  });
+
+  it("la extensión delega en la integración y no reimplementa el refinamiento", () => {
+    const source = read(REFINE_EXTENSION);
+    assert.match(source, /integrations\/github\/index\.mjs/, "debe cargar la integración");
+    assert.match(source, /refineIssue/, "debe llamar al refinamiento");
+    assert.match(source, /applyRefinement/, "debe aplicar la propuesta aprobada");
+    for (const prohibido of ["gh issue view", "gh issue edit", "gh pr create", "git push", "git worktree"]) {
+      assert.equal(source.includes(prohibido), false, `la extensión no debe ejecutar "${prohibido}"`);
+    }
+  });
+
+  it("la extensión pide aprobación humana antes de escribir en GitHub", () => {
+    const source = read(REFINE_EXTENSION);
+    assert.match(source, /confirm/, "debe pedir confirmación antes de actualizar la issue");
+    assert.match(source, /applyRefinement/, "sólo después de la aprobación puede escribir");
+    const ordenConfirm = source.indexOf("confirm");
+    const ordenApply = source.indexOf("applyRefinement", ordenConfirm);
+    assert.ok(ordenApply > ordenConfirm, "la confirmación debe ocurrir antes de la escritura");
+  });
+
+  it("los módulos de refinamiento no crean ramas, worktrees ni Pull Requests", () => {
+    const dir = path.join(REPO, "integrations/github");
+    const sources = fs
+      .readdirSync(dir)
+      .filter((file) => file.startsWith("refine") && file.endsWith(".mjs"))
+      .map((file) => read(path.join("integrations/github", file)));
+    for (const source of sources) {
+      assert.equal(/exec\.run\(\s*"git"/.test(source), false, "el refinamiento no puede ejecutar git");
+      assert.equal(/gh\s+pr\s+create/.test(source), false, "el refinamiento no puede crear Pull Requests");
+      assert.equal(/from "\.\/worktrees\.mjs"/.test(source), false, "el refinamiento no puede usar worktrees");
+      assert.equal(/ensureWorktree|worktreePathFor/.test(source), false, "el refinamiento no puede usar worktrees");
+      assert.equal(/from "\.\/branches\.mjs"/.test(source), false, "el refinamiento no puede usar ramas");
+      assert.equal(/ensureBranch|branchNameFor/.test(source), false, "el refinamiento no puede crear ramas");
+      assert.equal(/fooday-(constructor|explorador|planificador|revisor)/.test(source), false, "el refinamiento no puede ejecutar agentes de implementación");
+    }
+  });
+
+  it("la CLI ofrece el subcomando de refinamiento", () => {
+    const source = read("integrations/github/cli.mjs");
+    assert.match(source, /issue-refine/);
+    assert.match(source, /refineIssue/);
+    assert.match(source, /applyRefinement/);
+  });
+});
+
 describe("interfaz · CLI", () => {
   it("analiza los argumentos del comando", () => {
     const simple = parseArgs("42");

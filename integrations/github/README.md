@@ -1,8 +1,12 @@
 # Integración de GitHub (Issues + Pull Requests)
 
-Módulo **opcional** del framework: convierte una issue de GitHub en un Pull Request listo
-para revisión humana usando el equipo de agentes (`fooday-explorador` → `fooday-planificador`
-→ `fooday-constructor` → `fooday-revisor`).
+Módulo **opcional** del framework. Tiene **dos modos de trabajo independientes**:
+
+- **Modo A · preparar una issue** (`/fooday-issue-refine 42`): analiza la issue, desarrolla su
+  especificación y pide una aprobación humana antes de actualizar el cuerpo en GitHub.
+- **Modo B · ejecutar una issue** (`/fooday-issue 42`): convierte la issue en un Pull Request
+  listo para revisión humana usando el equipo de agentes (`fooday-explorador` →
+  `fooday-planificador` → `fooday-constructor` → `fooday-revisor`).
 
 > **GitHub no es una dependencia del núcleo.** El framework (capacidades, adaptadores,
 > tooling) no importa este módulo en ningún punto: sin `gh`, sin remoto y sin configuración,
@@ -11,6 +15,23 @@ para revisión humana usando el equipo de agentes (`fooday-explorador` → `food
 ---
 
 ## 1. Qué hace
+
+### Modo A · preparar una issue
+
+```text
+/fooday-issue-refine 42
+      │
+      ├─ preflight   ¿gh autenticado? ¿repo con remoto origin?
+      ├─ issue      lee título, cuerpo, etiquetas, comentarios y criterios de aceptación
+      ├─ analisis   detecta ambigüedades, contradicciones, requisitos ausentes y preguntas
+      ├─ repositorio  consulta package.json, README.md y ARCHITECTURE.md (sólo lectura)
+      ├─ refinador  fooday-refinador redacta la especificación (sólo lectura)
+      ├─ propuesta  diez secciones canónicas + hechos verificados + preguntas pendientes
+      ├─ revision   muestra el cuerpo original y la propuesta, con los cambios marcados
+      └─ aprobación  SIN aprobación no se toca GitHub; con aprobación, actualiza el cuerpo
+```
+
+### Modo B · ejecutar una issue
 
 ```text
 /fooday-issue 42
@@ -28,8 +49,15 @@ para revisión humana usando el equipo de agentes (`fooday-explorador` → `food
       └─ finalize    resumen; limpieza sólo si el PR consta fusionado
 ```
 
-Regla de oro del ciclo de vida: **una issue = una rama = un Pull Request**. Ningún agente crea
-su propia rama: los cuatro roles trabajan sobre la misma rama y el mismo worktree.
+Los dos modos **no se encadenan**: el modo A no lanza el modo B, y el modo B no llama al modo A.
+Decide una persona cuándo una issue está suficientemente definida para implementarse.
+
+Regla de oro del ciclo de vida del modo B: **una issue = una rama = un Pull Request**. Ningún
+agente crea su propia rama: los cuatro roles trabajan sobre la misma rama y el mismo worktree.
+
+Diagrama de los dos recorridos en el
+[`README.md` principal](../README.md#github-dos-modalidades-independientes); aquí se detalla el
+ciclo de vida de ramas, worktrees y recuperación (§5).
 
 ## 2. Requisitos
 
@@ -96,7 +124,42 @@ comando lo dice y termina sin tocar nada.
 
 ## 4. Uso
 
-### Desde Pi
+### Desde Pi · modo A (preparar una issue)
+
+```text
+/fooday-issue-refine 42            # analiza, propone y pide aprobación
+/fooday-issue-refine 42 --apply     # aplica la propuesta ya guardada, sin preguntar
+/fooday-issue-refine 42 --no-agent  # borrador determinista, sin lanzar al refinador
+/fooday-issue-refine 42 --json      # resultado en JSON
+```
+
+El comando lee la issue con sus comentarios, la analiza, consulta el repositorio y propone una
+especificación. **Después** muestra el cuerpo original junto a la propuesta, con los cambios
+marcados, y pregunta:
+
+```text
+Issue #42: Añade el flujo de issues
+Secciones completadas: 8/10
+Puntos pendientes de decisión: 3
+Secciones ausentes en la issue: Requisitos técnicos, Dependencias
+✓ analisis · 3 puntos pendientes, 4 secciones ausentes
+✓ refinador · fooday-refinador
+
+Issue #42 · cambios propuestos
+  (cuerpo original y propuesta, línea a línea)
+
+¿Actualizar el cuerpo de la issue #42?
+```
+
+Mientras no se apruebe, **no se toca GitHub**: la propuesta queda guardada en
+`~/.fooday/github/<owner>-<repo>/issue-<n>/refine/` (`analysis.json`, `proposal.md`,
+`proposal.json`).
+
+Lo que este modo **no** hace: no crea ramas, ni worktrees, ni Pull Requests; no modifica ningún
+fichero del repositorio; no ejecuta al constructor ni a ningún agente que escriba; no cambia
+título, etiquetas, asignaciones ni estado de la issue.
+
+### Desde Pi · modo B (ejecutar una issue)
 
 ```text
 /fooday-issue 42                 # arranca el flujo
@@ -138,6 +201,8 @@ Estado: listo para revisión humana (el merge requiere autorización).
 
 ```bash
 node integrations/github/cli.mjs issue 42          # o el binario: fooday-issue 42
+node integrations/github/cli.mjs issue-refine 42   # genera la propuesta (no escribe en GitHub)
+node integrations/github/cli.mjs issue-refine 42 --apply  # aplica la propuesta guardada
 node integrations/github/cli.mjs status 42         # estado y bitácora
 node integrations/github/cli.mjs cleanup 42        # limpia una issue ya fusionada
 node integrations/github/cli.mjs doctor            # precondiciones, sin ejecutar nada
@@ -155,7 +220,47 @@ const result = await runIssue({ issueNumber: 42, cwd: process.cwd() });
 console.log(result.state.pr?.url, result.summary);
 ```
 
+```js
+import { refineIssue, applyRefinement } from "./integrations/github/index.mjs";
+
+// Modo A: propone (no escribe nada en GitHub).
+const proposal = await refineIssue({ issueNumber: 42, cwd: process.cwd() });
+console.log(proposal.proposal.body, proposal.proposal.pending);
+
+// Sólo cuando una persona lo aprueba:
+await applyRefinement({ issueNumber: 42, body: proposal.proposal.body, cwd: process.cwd() });
+```
+
 ## 5. Ramas, worktrees y ciclo de vida
+
+```mermaid
+flowchart TD
+    START(["/fooday-issue 42"]):::entry
+    START --> LOCK{"¿Cerrojo por issue<br/>libre?"}:::dec
+    LOCK -- "No" --> BUSY["Se detiene<br/>ya hay una ejecución en curso"]:::stop
+    LOCK -- "Sí" --> CK{"¿Existe ya rama<br/>y worktree?"}:::dec
+    CK -- "Sí" --> REUSE["Reutilizar<br/>cambios intactos"]:::step
+    CK -- "No" --> CREATE["Crear rama + worktree<br/>aislados por issue"]:::step
+    REUSE --> DV{"¿Rama remota<br/>divergida?"}:::dec
+    CREATE --> DV
+    DV -- "Sí" --> STOP1["Se detiene<br/>no se toca nada"]:::stop
+    DV -- "No" --> ST["state.json + journal.jsonl<br/>estado y bitácora por fase"]:::step
+    ST --> WORK["Trabajo del equipo<br/>mismo worktree"]:::step
+    WORK --> INT{"¿Interrupción?"}:::dec
+    INT -- "Sí" --> KEEP["Se conservan rama, worktree y estado<br/>--resume salta las fases completadas"]:::stop
+    KEEP --> WORK
+    INT -- "No" --> PR(["Pull Request"]):::gh
+    PR --> OUT{"Estado del PR"}:::dec
+    OUT -- "MERGED" --> CLEAN["Limpieza<br/>worktree + rama remota<br/>si la rama no está protegida"]:::human
+    OUT -- "CLOSED u OPEN" --> CONS["No se borra nada<br/>trabajo recuperable"]:::human
+
+    classDef entry fill:#eef2ff,stroke:#4338ca,stroke-width:1px,color:#1e1b4b;
+    classDef step fill:#ffffff,stroke:#9ca3af,stroke-width:1px,color:#111827;
+    classDef gh fill:#f3f4f6,stroke:#4b5563,stroke-width:1px,color:#111827;
+    classDef dec fill:#fdf4ff,stroke:#a21caf,stroke-width:1px,color:#701a75;
+    classDef human fill:#fee2e2,stroke:#dc2626,stroke-width:1px,color:#7f1d1d;
+    classDef stop fill:#f9fafb,stroke:#6b7280,stroke-width:1px,stroke-dasharray:5 5,color:#374151;
+```
 
 | Situación | Qué hace la integración |
 |---|---|
@@ -197,6 +302,8 @@ recuperable.
 
 ## 8. Qué requiere autorización humana
 
+### Modo B · ejecutar una issue
+
 | Acción | ¿Autónoma? |
 |---|---|
 | Leer issues, comentarios y etiquetas | Sí |
@@ -209,6 +316,22 @@ recuperable.
 
 El flujo, por diseño, **no publica**: el commit y el `push` de la rama los hace la integración
 para poder abrir el PR, pero **el merge lo hace la persona**.
+
+### Modo A · preparar una issue
+
+| Acción | ¿Autónoma? |
+|---|---|
+| Leer la issue, sus comentarios y el repositorio | Sí |
+| Analizar y redactar la propuesta de especificación | Sí |
+| Mostrar el original y la propuesta | Sí |
+| **Actualizar el cuerpo de la issue** | **No — hace falta aprobación humana explícita** |
+| **Cambiar título, etiquetas, asignaciones o estado** | **No — ni siquiera con aprobación** |
+| Crear ramas, worktrees o Pull Requests | Nunca (queda fuera del modo) |
+| Modificar ficheros del repositorio | Nunca (queda fuera del modo) |
+| Ejecutar al constructor o a cualquier agente que escriba | Nunca (queda fuera del modo) |
+
+El modo A escribe en GitHub en **un único punto**: `gh issue edit <n> --body`, y sólo después de
+que la persona apruebe. `gh-client.mjs` no expone ninguna otra escritura sobre issues.
 
 ## 9. Desactivar GitHub
 
@@ -261,6 +384,12 @@ Estado: listo para revisión humana (el merge requiere autorización).
 | `gh-client.mjs` | Acceso a `gh` (issues, PRs, etiquetas, permisos). **Sin ninguna función de merge.** |
 | `issues.mjs` | Issue → brief: resumen, criterios de aceptación, restricciones |
 | `briefs.mjs` | Brief explícito por fase (explorador, planificador, constructor, revisor) |
+| `refine-sections.mjs` | Las diez secciones canónicas de una especificación (vocabulario único) |
+| `refine-analysis.mjs` | Hechos, huecos, ambigüedades, contradicciones y preguntas; contexto del repo |
+| `refine-briefs.mjs` | Brief del refinador: issue + análisis + repositorio |
+| `refine-proposal.mjs` | Propuesta de cuerpo (10 secciones + hechos + pendientes) y su validación |
+| `refine-diff.mjs` | Diferencias entre el cuerpo original y el propuesto |
+| `refine.mjs` | Modo A: analizar, proponer y (con aprobación) actualizar el cuerpo |
 | `branches.mjs` | Nombre de rama, creación/reutilización, detección de divergencia, base |
 | `worktrees.mjs` | Worktree por issue: crear, reutilizar, no pisar, borrar con criterio |
 | `pr.mjs` | Título y cuerpo del Pull Request (con redacción de secretos) |
@@ -279,6 +408,7 @@ node --test tests/github-client.test.mjs   # cliente, errores y permisos
 node --test tests/github-issues.test.mjs  # brief y criterios de aceptación
 node --test tests/github-git.test.mjs      # ramas, divergencia y worktrees
 node --test tests/github-flow.test.mjs     # flujo completo con GitHub simulado
+node --test tests/github-refine.test.mjs   # modo A: propuesta, aprobación y límites
 node --test tests/github-extension.test.mjs# interfaz: comando, CLI, nada de merge
 ```
 

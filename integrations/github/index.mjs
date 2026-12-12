@@ -10,6 +10,13 @@
  *   import { runIssue } from "./integrations/github/index.mjs";
  *   const result = await runIssue({ issueNumber: 42, cwd: process.cwd() });
  *
+ * Y la modalidad de refinamiento, que es independiente del flujo anterior:
+ *
+ *   import { refineIssue, applyRefinement } from "./integrations/github/index.mjs";
+ *   const propuesta = await refineIssue({ issueNumber: 42, cwd: process.cwd() });
+ *   // tras la aprobación humana:
+ *   await applyRefinement({ issueNumber: 42, body: propuesta.proposal.body });
+ *
  * La integración es OPCIONAL: el núcleo del framework (capacidades,
  * adaptadores, tooling) no la importa en ningún punto. Si no hay GitHub
  * configurado, el framework sigue funcionando igual.
@@ -22,6 +29,7 @@ import { createGitHubClient } from "./gh-client.mjs";
 import { createOrchestrator, cleanupIntegrated } from "./orchestrator.mjs";
 import { createStateStore } from "./state.mjs";
 import { issueStateDir } from "./config.mjs";
+import { applyRefinement, refineIssue, REFINE_AGENT } from "./refine.mjs";
 
 export { createAgentRunner, PIPELINE } from "./agents.mjs";
 export { resolveConfig, resolveRepoRoot, parseRepoSlug, issueStateDir } from "./config.mjs";
@@ -34,6 +42,12 @@ export { buildPrBody, buildPrTitle } from "./pr.mjs";
 export { branchNameFor, ensureBranch } from "./branches.mjs";
 export { ensureWorktree, worktreePathFor } from "./worktrees.mjs";
 export { redact, redactText, containsSecret } from "./redact.mjs";
+export { refineIssue, applyRefinement, REFINE_AGENT } from "./refine.mjs";
+export { analyzeIssue, readRepositoryContext } from "./refine-analysis.mjs";
+export { buildProposal, validateProposal } from "./refine-proposal.mjs";
+export { buildRefineTask } from "./refine-briefs.mjs";
+export { diffLines, formatDiff } from "./refine-diff.mjs";
+export { SPEC_SECTIONS, detectSections, matchSection } from "./refine-sections.mjs";
 
 /**
  * Ejecuta el flujo completo de una issue de GitHub.

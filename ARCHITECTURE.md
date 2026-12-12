@@ -885,6 +885,29 @@ sin filtrar credenciales.
 
 ---
 
-*Actualizado por última vez en **F8 (2026-12-12)**: se añade la integración opcional de GitHub
-(issue → rama → worktree → equipo → Pull Request), el comando `/fooday-issue`, la CLI y la
-batería de pruebas con GitHub simulado. Detalle en §17 y `docs/F8-INFORME.md`.*
+## 18. Estado de implementación (F9 · segunda modalidad: preparar issues, 2026-12-12)
+
+| Pieza | Detalle |
+|---|---|
+| Alcance | una **segunda modalidad** de trabajo con GitHub Issues, **independiente** del flujo de implementación de F8: analiza una issue y desarrolla su especificación. El núcleo no la importa en ningún punto |
+| Interfaz | `/fooday-issue-refine <nº>` (extensión `adapters/pi/extensions/fooday-issue-refine.ts`) y CLI `fooday-issue issue-refine` (`integrations/github/cli.mjs`): **ninguna duplica lógica**, las dos llaman a `refine.mjs` |
+| Capas | `refine.mjs` (orquesta) · `refine-sections.mjs` (diez secciones canónicas) · `refine-analysis.mjs` (hechos, huecos, ambigüedades, contradicciones, preguntas, contexto del repositorio) · `refine-briefs.mjs` (brief del refinador) · `refine-proposal.mjs` (propuesta y validación) · `refine-diff.mjs` (original vs. propuesta) |
+| Reutilización | el cliente de GitHub (`gh-client.mjs`), el ejecutor (`exec.mjs`), el lanzador de subagentes (`agents.mjs`), la configuración (`config.mjs`), el brief de issue (`issues.mjs`) y la redacción de secretos (`redact.mjs`) son **los mismos** que en F8: **no hay duplicación** |
+| Separación | la preparación (`refine*.mjs`) y la implementación (`orchestrator.mjs`, `branches.mjs`, `worktrees.mjs`, `pr.mjs`) **no se importan mutuamente**: no existe ningún punto donde un modo arranque el otro. El único puente es el cuerpo de la issue en GitHub, y pasa por una persona |
+| Garantías | **no** crea ramas ni worktrees, **no** modifica ficheros del repositorio, **no** ejecuta al constructor ni al flujo de desarrollo, **no** crea Pull Requests y **no** toca título, etiquetas, asignaciones ni estado: la única escritura es `updateIssueBody()`, y **sólo tras aprobación humana explícita** |
+| Honestidad | lo que no se sabe se marca como **pendiente** (huecos, ambigüedades, contradicciones y preguntas van en bloques separados); el cuerpo propuesto pasa por el filtro de secretos antes de publicarse |
+| Agente | `fooday-refinador` (sólo lectura). Se prefirió un contrato propio al de `fooday-planificador` porque su formato de salida fijo (Objetivo/Alcance/Pasos/Criterios/Riesgos) no cabe en una especificación de issue |
+| Pruebas | `node --test` → 264/264; `node tooling/verify.mjs` → 0 errores, 0 avisos; 9 pruebas del modo (una por garantía pedida) y 6 de la interfaz del comando; los tres bloques mermaid de la documentación se validan con `mermaid@10.9.1` |
+| Documentación | sección «GitHub: dos modalidades independientes» en `README.md` con **dos diagramas sin flecha entre ellos**, `integrations/github/README.md` y este §18 |
+| Informe | `docs/F9-INFORME.md` |
+
+**Criterio de aceptación de F9:** desde `/fooday-issue-refine 42` debe obtenerse una
+especificación estructurada —con hechos, propuestas y preguntas claramente separados— sin
+haber creado ramas, worktrees ni Pull Requests y sin haber modificado la issue; y el cuerpo
+sólo puede actualizarse después de una aprobación humana, sin tocar nada más de la issue.
+
+---
+
+*Actualizado por última vez en **F9 (2026-12-12)**: se añade la segunda modalidad de trabajo con
+GitHub Issues (`/fooday-issue-refine`), independiente del flujo de implementación de F8, con su
+propio agente de sólo lectura y su batería de pruebas. Detalle en §18 y `docs/F9-INFORME.md`.*

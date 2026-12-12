@@ -101,7 +101,7 @@ describe("doctor · informe", () => {
     const report = diagnose({ root: REPO, mode: "cero-config", hostVersion: "1.9.0" });
     assert.equal(report.status, "ok");
     assert.equal(report.framework, "fooday-agent-framework");
-    assert.equal(report.version, "0.3.0");
+    assert.equal(report.version, "0.4.0");
     const errores = report.checks.filter((c) => c.status === "error");
     assert.deepEqual(errores.map((c) => c.id), [], `checks con error: ${errores.map((c) => c.message)}`);
     const text = formatReport(report);

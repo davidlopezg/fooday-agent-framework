@@ -12,6 +12,11 @@
  * Deliberadamente NO existe ninguna función de merge: fusionar un Pull
  * Request exige autorización humana y está fuera del alcance autónomo de
  * esta integración (ver `integrations/github/README.md`).
+ *
+ * Tampoco existe ninguna función que cambie el título, las etiquetas, los
+ * responsables o el estado de una issue: la única escritura permitida sobre
+ * una issue es su cuerpo (`updateIssueBody`), y sólo la usa el refinamiento
+ * de issues tras una aprobación humana explícita.
  */
 
 import { redactText } from "./redact.mjs";
@@ -59,6 +64,28 @@ export function createGitHubClient({ exec, repo = null } = {}) {
       return { ok: false, error: "parse", message: "gh issue view devolvió una salida no interpretable" };
     }
     return { ok: true, issue: normalizeIssue(data) };
+  }
+
+  /**
+   * Actualiza el cuerpo de una issue.
+   *
+   * Es la única operación de escritura sobre issues de esta integración: la
+   * usan el refinamiento de issues, y sólo después de una aprobación humana.
+   *
+   * @param {number} number
+   * @param {string} body
+   * @returns {Promise<{ok: boolean, output?: string, error?: string, message?: string}>}
+   */
+  async function updateIssueBody(number, body) {
+    const res = await exec.run(
+      "gh",
+      withRepo(["issue", "edit", String(number), "--body", String(body ?? "")]),
+      { allowFail: true },
+    );
+    if (!res.ok) {
+      return { ok: false, error: res.error ?? "failed", message: redactText(res.stderr.trim()) };
+    }
+    return { ok: true, output: redactText(res.stdout.trim()) };
   }
 
   /** Pull Requests que ya existen para una rama (en cualquier estado). */
@@ -157,7 +184,7 @@ export function createGitHubClient({ exec, repo = null } = {}) {
     }
   }
 
-  return { auth, issue, prsForBranch, pr, createPR, updatePR, branchProtected, labels };
+  return { auth, issue, updateIssueBody, prsForBranch, pr, createPR, updatePR, branchProtected, labels };
 }
 
 /** Normaliza la forma de una issue devuelta por `gh`. */

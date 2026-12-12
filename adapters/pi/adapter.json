@@ -16,7 +16,8 @@
     "fooday-planificador",
     "fooday-constructor",
     "fooday-revisor",
-    "fooday-plan"
+    "fooday-plan",
+    "fooday-refinador"
   ],
-  "commands": ["fooday-doctor", "fooday-issue"]
+  "commands": ["fooday-doctor", "fooday-issue", "fooday-issue-refine"]
 }

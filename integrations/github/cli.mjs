@@ -8,6 +8,12 @@
  *   node integrations/github/cli.mjs cleanup 42
  *   node integrations/github/cli.mjs doctor
  *
+ * Y la modalidad de refinamiento, que es independiente del flujo anterior:
+ *
+ *   node integrations/github/cli.mjs issue-refine 42          # propuesta (no escribe en GitHub)
+ *   node integrations/github/cli.mjs issue-refine 42 --apply  # aplica la propuesta guardada
+ *   node integrations/github/cli.mjs issue-refine 42 --no-agent # borrador determinista
+ *
  * Es la misma lógica que usa el comando `/fooday-issue` de Pi: la CLI no
  * duplica nada, llama al orquestador.
  *
@@ -15,6 +21,8 @@
  */
 
 import process from "node:process";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 import { createAgentRunner } from "./agents.mjs";
 import { resolveConfig } from "./config.mjs";
@@ -24,6 +32,7 @@ import { createOrchestrator, cleanupIntegrated } from "./orchestrator.mjs";
 import { issueStateDir } from "./config.mjs";
 import { createStateStore } from "./state.mjs";
 import { which } from "./exec.mjs";
+import { applyRefinement, refineIssue } from "./refine.mjs";
 
 /** Analiza los argumentos de la CLI. Acepta un array o una cadena. */
 export function parseArgs(argv) {
@@ -79,8 +88,9 @@ export async function main(argv = process.argv.slice(2), { env = process.env, cw
   if (command === "doctor") return doctor({ exec, config, json });
   if (command === "status") return status({ config, positional, json });
   if (command === "cleanup") return cleanup({ exec, config, positional, flags, json });
+  if (command === "issue-refine") return issueRefine({ config, positional, flags, json, env });
   if (command !== "issue") {
-    print(json, { ok: false, error: "unknown-command", message: `Comando desconocido: ${command}` }, "Uso: issue | status | cleanup | doctor");
+    print(json, { ok: false, error: "unknown-command", message: `Comando desconocido: ${command}` }, "Uso: issue | issue-refine | status | cleanup | doctor");
     return 1;
   }
 
@@ -214,6 +224,90 @@ async function cleanup({ exec, config, positional, flags, json }) {
   );
   void flags;
   return result.ok ? 0 : 1;
+}
+
+/** `issue-refine`: análisis de una issue y propuesta de especificación.
+ *
+ * Modalidad independiente del flujo de implementación: no crea ramas, ni
+ * worktrees, ni Pull Requests, ni ejecuta el constructor. Sin `--apply` no
+ * escribe nada en GitHub.
+ */
+async function issueRefine({ config, positional, flags, json, env }) {
+  const issueNumber = parseIssueNumber(positional[1]);
+  if (!issueNumber) {
+    print(
+      json,
+      { ok: false, error: "invalid-issue", message: `Número de issue inválido: "${positional[1] ?? ""}"` },
+      "Número de issue inválido. Uso: fooday-issue issue-refine <número>",
+    );
+    return 1;
+  }
+
+  if (flags.apply) {
+    const file = path.join(issueStateDir(config, issueNumber), "refine", "proposal.md");
+    let body;
+    try {
+      body = await fs.readFile(file, "utf8");
+    } catch {
+      print(
+        json,
+        { ok: false, error: "no-proposal", message: `No hay propuesta guardada para la issue #${issueNumber}.` },
+        `No hay propuesta guardada para la issue #${issueNumber}.`,
+      );
+      return 1;
+    }
+    const applied = await applyRefinement({ issueNumber, body, cwd: config.repoRoot, env });
+    print(
+      json,
+      { ok: applied.ok, issue: issueNumber, error: applied.error ?? null, message: applied.message ?? null },
+      applied.ok ? `Cuerpo de la issue #${issueNumber} actualizado.` : (applied.message ?? "No se pudo actualizar."),
+    );
+    return applied.ok ? 0 : 1;
+  }
+
+  const runAgent = flags["no-agent"]
+    ? undefined
+    : createAgentRunner({
+        piBin: flags["pi-bin"] ?? config.piBin,
+        agentDir: config.agentDir,
+        subagentsDir: config.subagentsDir,
+        model: flags.model ?? config.model,
+        timeoutMs: config.timeoutMs,
+        env,
+      });
+
+  const result = await refineIssue({
+    issueNumber,
+    cwd: config.repoRoot,
+    env,
+    runAgent,
+    logger: ({ phase, event, detail }) => {
+      if (json) return;
+      const label = { start: "▶", done: "✓", fail: "✗", read: "·", skip: "·", resume: "↻" }[event] ?? "·";
+      process.stderr.write(`${label} ${phase}${detail ? ` · ${detail}` : ""}\n`);
+    },
+  });
+
+  if (!result.ok) {
+    print(json, { ok: false, error: result.error, message: result.message }, result.message ?? "No se pudo refinar.");
+    return 1;
+  }
+
+  print(
+    json,
+    {
+      ok: true,
+      issue: issueNumber,
+      sections: result.proposal.sections.length,
+      pending: result.proposal.pending.length,
+      warnings: result.validation.warnings,
+      agent: result.agent,
+      artifacts: result.artifacts.dir,
+      body: result.proposal.body,
+    },
+    result.proposal.body,
+  );
+  return 0;
 }
 
 /** Imprime el resultado en JSON o en texto. */

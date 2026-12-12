@@ -7,13 +7,14 @@ El objetivo no es acumular prompts: es un paquete **modular, verificable y compa
 cada capacidad tiene un contrato declarado, se comprueba automáticamente y se puede registrar
 en cualquier host sin duplicar contenido.
 
-> **Estado:** v0.3.0 — F1, F2, F2.1, F3, **F2bis**, **F4**, **F6**, **F7** y **F8** implementadas
-> y verificadas.
+> **Estado:** v0.4.0 — F1, F2, F2.1, F3, **F2bis**, **F4**, **F6**, **F7**, **F8** y **F9**
+> implementadas y verificadas.
 > **Publicado** en <https://github.com/davidlopezg/fooday-agent-framework> (público, MIT).
 > Detalle completo del diseño en [`ARCHITECTURE.md`](./ARCHITECTURE.md), prueba contra el host
 > real en [`docs/F2BIS-INFORME.md`](./docs/F2BIS-INFORME.md), pilotos de migración en
-> [`docs/F6-INFORME.md`](./docs/F6-INFORME.md) y [`docs/F7-INFORME.md`](./docs/F7-INFORME.md) y la
-> integración de GitHub en [`docs/F8-INFORME.md`](./docs/F8-INFORME.md).
+> [`docs/F6-INFORME.md`](./docs/F6-INFORME.md) y [`docs/F7-INFORME.md`](./docs/F7-INFORME.md), la
+> integración de GitHub en [`docs/F8-INFORME.md`](./docs/F8-INFORME.md) y la segunda modalidad
+> (preparación de issues) en [`docs/F9-INFORME.md`](./docs/F9-INFORME.md).
 
 ---
 
@@ -160,6 +161,7 @@ Reglas que la skill `fooday-equipo` fija y que los agentes respetan:
 | `/fooday-plan <objetivo>` | Genera un plan de trabajo a partir de un objetivo | `capabilities/prompts/fooday-plan.md` |
 | `/fooday-doctor` | Diagnostica la instalación (solo lectura) | `adapters/pi/extensions/fooday-manifest.ts` |
 | `/fooday-issue <nº>` | Convierte una issue de GitHub en un Pull Request (opcional) | `adapters/pi/extensions/fooday-issue.ts` |
+| `/fooday-issue-refine <nº>` | Prepara una issue: analiza, propone la especificación y pide aprobación antes de actualizarla (opcional) | `adapters/pi/extensions/fooday-issue-refine.ts` |
 | `/skill:fooday-repo-map` | Mapea el repositorio actual | `capabilities/skills/fooday-repo-map/` |
 | `/skill:fooday-equipo` | Describe el equipo, la cadena y los briefs | `capabilities/skills/fooday-equipo/` |
 | `/run <agente> <tarea>` | Lanza un subagente (de `pi-subagents`) | `capabilities/agents/` |
@@ -170,7 +172,7 @@ Reglas que la skill `fooday-equipo` fija y que los agentes respetan:
 
 ---
 
-## GitHub: de una issue a un Pull Request
+## GitHub: dos modalidades independientes
 
 Módulo **opcional** (`integrations/github/`): el framework **no depende de GitHub**. Sin `gh`,
 sin remoto y sin configuración, todo lo demás (capacidades, agentes, prompts, `/fooday-doctor`)
@@ -178,16 +180,98 @@ funciona igual. Es la única parte del paquete que usa la red, y siempre a trav�
 con las credenciales que ya tenga el entorno: el framework **nunca lee, copia ni escribe el token**
 y lo redacta (`integrations/github/redact.mjs`) en todo lo que sale hacia fuera.
 
-```text
-/fooday-issue 42
-   issue → rama → worktree → explorador → planificador → constructor → pruebas → revisor → PR
+La integración tiene **dos modos de trabajo**, y son caminos **independientes**:
+
+| | Modo | Comando | Qué hace | Qué llega a tocar |
+|---|---|---|---|---|
+| **A** | Preparar una issue | `/fooday-issue-refine 42` | Analiza la issue y desarrolla su especificación | Sólo el **cuerpo** de la issue, y **sólo tras aprobación humana** |
+| **B** | Ejecutar una issue | `/fooday-issue 42` | Implementa la issue con el equipo de agentes | Rama, worktree, commits y Pull Request |
+
+**El final del modo A no arranca el modo B.** Nadie encadena una cosa con la otra: decide una
+persona cuándo una issue está suficientemente definida para implementarse.
+
+### A · Preparar una issue (`/fooday-issue-refine 42`)
+
+```mermaid
+flowchart TD
+    RA(["/fooday-issue-refine 42"]):::entry
+    RA --> PF["Preflight<br/>gh autenticado · repo con remoto"]:::step
+    PF --> ISS["Issue #42 y sus comentarios<br/>→ brief"]:::gh
+    ISS --> AN["Analizar<br/>ambigüedades · contradicciones<br/>requisitos ausentes"]:::ro
+    AN --> RP["Consultar el repositorio<br/>arquitectura · restricciones"]:::ro
+    RP --> SP["Desarrollar la especificación<br/>diez secciones canónicas"]:::ro
+    SP --> DF["Mostrar el cuerpo original<br/>y la propuesta, con los cambios marcados"]:::human
+    DF --> AP{"¿Apruebas<br/>la propuesta?"}:::dec
+    AP -- "No" --> NP["No se toca GitHub<br/>la propuesta queda guardada"]:::stop
+    AP -- "Sí" --> UP["Actualizar el cuerpo<br/>de la issue"]:::gh
+    UP --> OK(["Issue preparada<br/>lista cuando alguien quiera implementarla"]):::human
+
+    classDef entry fill:#eef2ff,stroke:#4338ca,stroke-width:1px,color:#1e1b4b;
+    classDef step fill:#ffffff,stroke:#9ca3af,stroke-width:1px,color:#111827;
+    classDef gh fill:#f3f4f6,stroke:#4b5563,stroke-width:1px,color:#111827;
+    classDef ro fill:#ecfdf5,stroke:#059669,stroke-width:1px,color:#064e3b;
+    classDef dec fill:#fdf4ff,stroke:#a21caf,stroke-width:1px,color:#701a75;
+    classDef human fill:#fee2e2,stroke:#dc2626,stroke-width:1px,color:#7f1d1d;
+    classDef stop fill:#f9fafb,stroke:#6b7280,stroke-dasharray:5 5,color:#374151;
 ```
 
-- **Una issue = una rama = un Pull Request**: los cuatro agentes trabajan sobre ese worktree.
+- No crea ramas, ni worktrees, ni Pull Requests, ni ejecuta al constructor: sólo analiza y propone.
+- Lo que no se sabe queda escrito como **pendiente**, nunca como suposición.
+- El cuerpo de la issue **sólo** se actualiza después de una aprobación humana explícita.
+
+### B · Ejecutar una issue (`/fooday-issue 42`)
+
+```mermaid
+flowchart TD
+    U(["/fooday-issue 42"]):::entry
+    U --> PF["Preflight<br/>gh autenticado · repo con remoto"]:::step
+    PF --> ISS["Issue #42 → brief<br/>criterios de aceptación"]:::gh
+    ISS --> BW{"¿Rama y worktree<br/>ya existen?"}:::dec
+    BW -- "Sí" --> RE["Reutilizar<br/>nada se sobrescribe"]:::step
+    BW -- "No" --> NE["Crear rama + worktree<br/>propios de la issue"]:::step
+    RE --> WT
+    NE --> WT
+    WT["Worktree de la issue<br/>los cuatro agentes trabajan aquí"]:::step
+    WT --> EX["Explorador<br/>solo lectura"]:::ro
+    EX --> PL["Planificador<br/>solo lectura"]:::ro
+    PL --> CO["Constructor<br/>único que escribe"]:::wr
+    CO --> TE["Pruebas del repositorio"]:::step
+    TE --> RV["Revisor<br/>solo lectura"]:::ro
+    RV --> GATE{"¿Pruebas, revisión y<br/>verificación en verde?"}:::dec
+    GATE -- "No" --> BL["BLOQUEADO<br/>sin Pull Request<br/>el trabajo se conserva"]:::stop
+    GATE -- "Sí" --> PUB["Publicar rama<br/>commit + push"]:::gh
+    PUB --> PR(["Pull Request<br/>Closes #42"]):::gh
+    PR --> HU["Revisión humana"]:::human
+    HU --> MG{"Estado del PR"}:::dec
+    MG -- "MERGED" --> CL["Issue cerrada por GitHub<br/>limpieza de rama y worktree<br/>(orden humana)"]:::human
+    MG -- "CLOSED u OPEN" --> KP["Se conserva todo<br/>trabajo recuperable"]:::human
+    WT -.->|"interrupción"| INT["Interrumpido<br/>estado + bitácora"]:::stop
+    INT -.->|"--resume"| WT
+    BL -.->|"nueva ejecución<br/>misma rama y worktree"| CO
+
+    classDef entry fill:#eef2ff,stroke:#4338ca,stroke-width:1px,color:#1e1b4b;
+    classDef step fill:#ffffff,stroke:#9ca3af,stroke-width:1px,color:#111827;
+    classDef gh fill:#f3f4f6,stroke:#4b5563,stroke-width:1px,color:#111827;
+    classDef ro fill:#ecfdf5,stroke:#059669,stroke-width:1px,color:#064e3b;
+    classDef wr fill:#fef3c7,stroke:#d97706,stroke-width:1px,color:#78350f;
+    classDef dec fill:#fdf4ff,stroke:#a21caf,stroke-width:1px,color:#701a75;
+    classDef human fill:#fee2e2,stroke:#dc2626,stroke-width:1px,color:#7f1d1d;
+    classDef stop fill:#f9fafb,stroke:#6b7280,stroke-width:1px,stroke-dasharray:5 5,color:#374151;
+```
+
+**Una issue = una rama = un Pull Request**: los cuatro agentes trabajan sobre ese worktree y
+sólo el constructor escribe. El merge es humano y la limpieza exige `MERGED`.
+
+_Leyenda (válida en los dos diagramas): verde = agentes de solo lectura · ámbar = constructor
+(único que escribe) · gris = GitHub · violeta = decisiones · rojo = acciones humanas · trazo
+discontinuo = paradas y reanudación._
+
 - El PR se crea o se actualiza con `Closes #42`; **nunca se fusiona**: el merge es humano.
 - Nada se borra si el PR se cerró sin fusionar; la limpieza exige `MERGED`.
 - Si se interrumpe, `/fooday-issue 42 --resume` retoma donde se quedó (rama y worktree intactos).
-- Preflight y permissions: `issues:read` + `pull_requests:write`; mínimo privilegio.
+- Si el constructor deja ficheros que parecen credenciales (`.env`, claves), la publicación se
+  detiene: no se commitea ni se sube nada.
+- Preflight y permisos: `issues:read` + `pull_requests:write`; mínimo privilegio.
 - Detalle completo (variables, CLI, ciclo de vida, límites): [`integrations/github/README.md`](integrations/github/README.md).
 
 Prerrequisitos: `gh` autenticado (`gh auth login`) y `pi` en el `PATH`.
@@ -219,7 +303,8 @@ fooday-agent-framework/
 │       ├── adapter.json          # contrato del host "pi" (+ commands[])
 │       └── extensions/
 │           ├── fooday-manifest.ts  # extensión: modo cero-config + /fooday-doctor
-│           └── fooday-issue.ts    # extensión: /fooday-issue (integración de GitHub)
+│           ├── fooday-issue.ts    # extensión: /fooday-issue (integración de GitHub)
+│           └── fooday-issue-refine.ts # extensión: /fooday-issue-refine (preparar issue)
 ├── capabilities/
 │   ├── agents/                  # agentes (formato pi-subagents)
 │   │   ├── fooday-explorer.md
@@ -227,7 +312,8 @@ fooday-agent-framework/
 │   │   ├── fooday-oraculo.md
 │   │   ├── fooday-planificador.md
 │   │   ├── fooday-constructor.md
-│   │   └── fooday-revisor.md
+│   │   ├── fooday-revisor.md
+│   │   └── fooday-refinador.md
 │   ├── prompts/                 # comandos de prompt (formato Pi)
 │   │   └── fooday-plan.md
 │   └── skills/                  # skills (formato Agent Skills)
@@ -238,6 +324,7 @@ fooday-agent-framework/
 │   ├── F2BIS-INFORME.md         # verificación contra el host real (pi-subagents 0.90.0)
 │   ├── F6-INFORME.md            # piloto de migración del explorador
 │   ├── F7-INFORME.md            # piloto de migración del equipo completo
+│   ├── F9-INFORME.md            # modo de refinamiento de issues (/fooday-issue-refine)
 │   ├── evidencia/               # evidencia saneada de F2bis, F6 y F7
 │   └── PAQUETE-REVISION.md      # snapshot literal del repo al terminar F2
 ├── integrations/                # GitHub (opcional): issue → rama → PR
@@ -250,13 +337,19 @@ fooday-agent-framework/
 │       ├── worktrees.mjs         # worktree por issue (nunca pisa otro)
 │       ├── issues.mjs            # issue → brief (resumen, criterios de aceptación)
 │       ├── briefs.mjs            # brief explícito por fase
+│       ├── refine-sections.mjs   # las diez secciones canónicas de una especificación
+│       ├── refine-analysis.mjs   # qué falta, qué es ambiguo y qué se contradice
+│       ├── refine-briefs.mjs     # brief del refinador (issue + análisis + repositorio)
+│       ├── refine-proposal.mjs   # propuesta de cuerpo + validación de la propuesta
+│       ├── refine-diff.mjs       # diferencias entre el cuerpo original y el propuesto
+│       ├── refine.mjs            # modo A: analizar y proponer (sin escribir sin permiso)
 │       ├── pr.mjs                # título y cuerpo del Pull Request (con redacción)
 │       ├── gh-client.mjs         # acceso a `gh` (sin ninguna operación de merge)
 │       ├── state.mjs             # estado, bitácora y cerrojo por issue
 │       ├── redact.mjs            # redacción de tokens y cabeceras de autorización
 │       ├── config.mjs            # repositorio, rama base y rutas
 │       ├── exec.mjs              # ejecutor de procesos y clasificación de errores
-│       └── cli.mjs               # CLI: issue | status | cleanup | doctor
+│       └── cli.mjs               # CLI: issue | issue-refine | status | cleanup | doctor
 ├── schemas/                     # contratos JSON Schema (fuente de verdad)
 │   ├── adapter.schema.json
 │   ├── agent.schema.json
@@ -275,6 +368,7 @@ fooday-agent-framework/
 │   ├── github-issues.test.mjs   # brief de la issue y criterios de aceptación
 │   ├── github-git.test.mjs      # ramas, divergencia, base y worktrees
 │   ├── github-flow.test.mjs     # flujo completo con GitHub simulado
+│   ├── github-refine.test.mjs   # modo refinamiento: propuesta, aprobación y límites
 │   ├── github-extension.test.mjs# interfaz: comando, CLI y nada de merge
 │   ├── github-fixture.mjs       # laboratorio: `gh` y remoto git simulados (sin red)
 │   ├── mutations.mjs            # 27 mutaciones que provocan un error concreto

@@ -1,7 +1,7 @@
 {
   "$schema": "./schemas/manifest.schema.json",
   "name": "fooday-agent-framework",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Capacidades reutilizables de agente (skills, agentes y prompts) para Pi Coding Agent y otros hosts.",
   "license": "MIT",
   "requires": {
@@ -70,6 +70,14 @@
         "id": "fooday-revisor",
         "path": "capabilities/agents/fooday-revisor.md",
         "description": "Revisor de solo lectura: audita lo implementado y devuelve hallazgos por severidad con ruta y escenario.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "draft"
+      },
+      {
+        "id": "fooday-refinador",
+        "path": "capabilities/agents/fooday-refinador.md",
+        "description": "Refinador de issues de solo lectura: convierte una issue en una especificación completa, distinguiendo hechos, propuestas y preguntas pendientes.",
         "requires": [],
         "conflicts": [],
         "maturity": "draft"
