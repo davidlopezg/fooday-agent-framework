@@ -18,5 +18,5 @@
     "fooday-revisor",
     "fooday-plan"
   ],
-  "commands": ["fooday-doctor"]
+  "commands": ["fooday-doctor", "fooday-issue"]
 }

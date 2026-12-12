@@ -7,12 +7,13 @@ El objetivo no es acumular prompts: es un paquete **modular, verificable y compa
 cada capacidad tiene un contrato declarado, se comprueba automáticamente y se puede registrar
 en cualquier host sin duplicar contenido.
 
-> **Estado:** v0.2.0 — F1, F2, F2.1, F3, **F2bis**, **F4**, **F6** y **F7** implementadas y
-> verificadas.
+> **Estado:** v0.3.0 — F1, F2, F2.1, F3, **F2bis**, **F4**, **F6**, **F7** y **F8** implementadas
+> y verificadas.
 > **Publicado** en <https://github.com/davidlopezg/fooday-agent-framework> (público, MIT).
 > Detalle completo del diseño en [`ARCHITECTURE.md`](./ARCHITECTURE.md), prueba contra el host
-> real en [`docs/F2BIS-INFORME.md`](./docs/F2BIS-INFORME.md) y pilotos de migración en
-> [`docs/F6-INFORME.md`](./docs/F6-INFORME.md) y [`docs/F7-INFORME.md`](./docs/F7-INFORME.md).
+> real en [`docs/F2BIS-INFORME.md`](./docs/F2BIS-INFORME.md), pilotos de migración en
+> [`docs/F6-INFORME.md`](./docs/F6-INFORME.md) y [`docs/F7-INFORME.md`](./docs/F7-INFORME.md) y la
+> integración de GitHub en [`docs/F8-INFORME.md`](./docs/F8-INFORME.md).
 
 ---
 
@@ -158,6 +159,7 @@ Reglas que la skill `fooday-equipo` fija y que los agentes respetan:
 |---|---|---|
 | `/fooday-plan <objetivo>` | Genera un plan de trabajo a partir de un objetivo | `capabilities/prompts/fooday-plan.md` |
 | `/fooday-doctor` | Diagnostica la instalación (solo lectura) | `adapters/pi/extensions/fooday-manifest.ts` |
+| `/fooday-issue <nº>` | Convierte una issue de GitHub en un Pull Request (opcional) | `adapters/pi/extensions/fooday-issue.ts` |
 | `/skill:fooday-repo-map` | Mapea el repositorio actual | `capabilities/skills/fooday-repo-map/` |
 | `/skill:fooday-equipo` | Describe el equipo, la cadena y los briefs | `capabilities/skills/fooday-equipo/` |
 | `/run <agente> <tarea>` | Lanza un subagente (de `pi-subagents`) | `capabilities/agents/` |
@@ -168,7 +170,29 @@ Reglas que la skill `fooday-equipo` fija y que los agentes respetan:
 
 ---
 
-## Principios
+## GitHub: de una issue a un Pull Request
+
+Módulo **opcional** (`integrations/github/`): el framework **no depende de GitHub**. Sin `gh`,
+sin remoto y sin configuración, todo lo demás (capacidades, agentes, prompts, `/fooday-doctor`)
+funciona igual. Es la única parte del paquete que usa la red, y siempre a través de la CLI `gh`
+con las credenciales que ya tenga el entorno: el framework **nunca lee, copia ni escribe el token**
+y lo redacta (`integrations/github/redact.mjs`) en todo lo que sale hacia fuera.
+
+```text
+/fooday-issue 42
+   issue → rama → worktree → explorador → planificador → constructor → pruebas → revisor → PR
+```
+
+- **Una issue = una rama = un Pull Request**: los cuatro agentes trabajan sobre ese worktree.
+- El PR se crea o se actualiza con `Closes #42`; **nunca se fusiona**: el merge es humano.
+- Nada se borra si el PR se cerró sin fusionar; la limpieza exige `MERGED`.
+- Si se interrumpe, `/fooday-issue 42 --resume` retoma donde se quedó (rama y worktree intactos).
+- Preflight y permissions: `issues:read` + `pull_requests:write`; mínimo privilegio.
+- Detalle completo (variables, CLI, ciclo de vida, límites): [`integrations/github/README.md`](integrations/github/README.md).
+
+Prerrequisitos: `gh` autenticado (`gh auth login`) y `pi` en el `PATH`.
+
+---
 
 | # | Principio | Qué significa en la práctica |
 |---|---|---|
@@ -194,7 +218,8 @@ fooday-agent-framework/
 │   └── pi/
 │       ├── adapter.json          # contrato del host "pi" (+ commands[])
 │       └── extensions/
-│           └── fooday-manifest.ts  # extensión: modo cero-config + /fooday-doctor
+│           ├── fooday-manifest.ts  # extensión: modo cero-config + /fooday-doctor
+│           └── fooday-issue.ts    # extensión: /fooday-issue (integración de GitHub)
 ├── capabilities/
 │   ├── agents/                  # agentes (formato pi-subagents)
 │   │   ├── fooday-explorer.md
@@ -215,6 +240,23 @@ fooday-agent-framework/
 │   ├── F7-INFORME.md            # piloto de migración del equipo completo
 │   ├── evidencia/               # evidencia saneada de F2bis, F6 y F7
 │   └── PAQUETE-REVISION.md      # snapshot literal del repo al terminar F2
+├── integrations/                # GitHub (opcional): issue → rama → PR
+│   └── github/
+│       ├── README.md             # guía: instalación, uso, ciclo de vida, límites
+│       ├── index.mjs             # fachada: runIssue / statusIssue / cleanupIssue
+│       ├── orchestrator.mjs      # fases del flujo, reanudación, bloqueo y publicación
+│       ├── agents.mjs            # lanzador de subagentes (modo RPC de Pi)
+│       ├── branches.mjs          # nombre de rama, divergencia, rama base
+│       ├── worktrees.mjs         # worktree por issue (nunca pisa otro)
+│       ├── issues.mjs            # issue → brief (resumen, criterios de aceptación)
+│       ├── briefs.mjs            # brief explícito por fase
+│       ├── pr.mjs                # título y cuerpo del Pull Request (con redacción)
+│       ├── gh-client.mjs         # acceso a `gh` (sin ninguna operación de merge)
+│       ├── state.mjs             # estado, bitácora y cerrojo por issue
+│       ├── redact.mjs            # redacción de tokens y cabeceras de autorización
+│       ├── config.mjs            # repositorio, rama base y rutas
+│       ├── exec.mjs              # ejecutor de procesos y clasificación de errores
+│       └── cli.mjs               # CLI: issue | status | cleanup | doctor
 ├── schemas/                     # contratos JSON Schema (fuente de verdad)
 │   ├── adapter.schema.json
 │   ├── agent.schema.json
@@ -229,6 +271,12 @@ fooday-agent-framework/
 │   ├── f6-explorador-migration.test.mjs  # migración del explorador: no destructividad
 │   ├── f7-equipo-migration.test.mjs     # migración del equipo: no destructividad
 │   ├── fixtures/valid/          # mini-repo válido (todo lo mínimo, sin extras)
+│   ├── github-client.test.mjs   # cliente de `gh`: errores, permisos, sin merge
+│   ├── github-issues.test.mjs   # brief de la issue y criterios de aceptación
+│   ├── github-git.test.mjs      # ramas, divergencia, base y worktrees
+│   ├── github-flow.test.mjs     # flujo completo con GitHub simulado
+│   ├── github-extension.test.mjs# interfaz: comando, CLI y nada de merge
+│   ├── github-fixture.mjs       # laboratorio: `gh` y remoto git simulados (sin red)
 │   ├── mutations.mjs            # 27 mutaciones que provocan un error concreto
 │   ├── no-regression.test.mjs   # contrato congelado + cobertura de mutaciones
 │   ├── packaging.test.mjs       # el tarball se genera y es autosuficiente
@@ -280,6 +328,7 @@ fallo concreto y comprueba que aparece el código esperado con el exit code corr
 | Diagnóstico | `tests/doctor.test.mjs` | La lógica del doctor y el modo cero-config (unitario + integración) | no |
 | Integración | `tests/discovery.test.mjs` | Pi descubre la skill y el prompt **desde el repo**, sin copiar nada | no |
 | Migración | `tests/f6-explorador-migration.test.mjs`, `tests/f7-equipo-migration.test.mjs` | Migrar un agente no destructivo: el original intacto, el prompt byte-idéntico, sólo campos canónicos añadidos | no |
+| GitHub (opcional) | `tests/github-*.test.mjs` | El flujo issue → PR con `gh` y un remoto **simulados**: sin red, sin credenciales y sin merge | no |
 
 ### T2 reproducible: `tooling/probe.mjs`
 

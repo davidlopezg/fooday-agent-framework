@@ -859,3 +859,32 @@ paquete leyendo sólo el `README.md`.
 `equipo-dev` (4 agentes + skill `fooday-equipo`), el piloto reproducible en matriz
 (`tooling/pilot-migracion.mjs`) y la guía de uso del `README.md`. Detalle en §16 y
 `docs/F7-INFORME.md`.*
+
+---
+
+## 17. Estado de implementación (F8 · integración de GitHub, 2026-12-12)
+
+| Pieza | Detalle |
+|---|---|
+| Alcance | módulo **opcional** `integrations/github/`: convierte una issue de GitHub en un Pull Request ejecutando el equipo existente (explorador → planificador → constructor → revisor). El núcleo **no** lo importa en ningún punto |
+| Interfaz | `/fooday-issue <nº>` (extensión `adapters/pi/extensions/fooday-issue.ts`) y CLI `fooday-issue` (`integrations/github/cli.mjs`): **ninguna duplica lógica**, las dos llaman al mismo orquestador |
+| Capas | puente (`gh-client.mjs`, `exec.mjs`) · dominio (`issues.mjs`, `briefs.mjs`, `branches.mjs`, `worktrees.mjs`, `pr.mjs`) · orquestación (`orchestrator.mjs`, `agents.mjs`, `state.mjs`, `config.mjs`, `redact.mjs`) |
+| Ciclo de vida | **una issue = una rama = un PR**: rama propia (`feat\|fix\|refactor/<nº>-<slug>`), worktree propio, los cuatro agentes sobre la misma rama; nunca se crea una rama por fase |
+| Publicación | el orquestador commitea y sube la rama para poder abrir el PR; **no hay ninguna función de merge** (verificado por test sobre el código fuente) |
+| Seguridad | el token lo resuelve `gh` en el entorno (el framework nunca lo lee ni lo persiste); redacción de secretos en briefs, logs, estado y cuerpo del PR; **guardia que impide commitear y subir ficheros que parecen credenciales** (`.env`, claves, credenciales) |
+| Recuperación | estado por issue (`state.json` + `journal.jsonl`) con cerrojo por pid; `--resume` retoma sin repetir fases; rama y worktree se conservan ante una interrupción |
+| Limpieza | sólo con PR `MERGED` y rama no protegida; si el PR se cerró sin fusionar, **no se borra nada**; nunca se elimina una rama con trabajo sin integrar sin autorización |
+| Pruebas | `node --test` → 241/241; `node tooling/verify.mjs` → 0 errores, 0 avisos; laboratorio propio (`tests/github-fixture.mjs`) con `gh` y remoto git **simulados**: sin red, sin credenciales y sin repositorio real |
+| Documentación | `integrations/github/README.md` (guía completa), sección nueva en `README.md` y este §17 |
+| Informe | `docs/F8-INFORME.md` |
+
+**Criterio de aceptación de F8:** desde `/fooday-issue 42` debe llegarse a un Pull Request
+listo para revisión humana —con el mismo número de issue, rama y worktree propios, resultado de
+pruebas y enlace al PR— sin que GitHub sea una dependencia del núcleo, sin merge automático y
+sin filtrar credenciales.
+
+---
+
+*Actualizado por última vez en **F8 (2026-12-12)**: se añade la integración opcional de GitHub
+(issue → rama → worktree → equipo → Pull Request), el comando `/fooday-issue`, la CLI y la
+batería de pruebas con GitHub simulado. Detalle en §17 y `docs/F8-INFORME.md`.*
