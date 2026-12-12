@@ -7,10 +7,12 @@ El objetivo no es acumular prompts: es un paquete **modular, verificable y compa
 cada capacidad tiene un contrato declarado, se comprueba automáticamente y se puede registrar
 en cualquier host sin duplicar contenido.
 
-> **Estado:** v0.1.0 — F1, F2, F2.1, F3 y **F2bis** implementadas y verificadas. Sin commits, sin publicar,
-> sin tocar el entorno global de Pi. Detalle completo del diseño en
-> [`ARCHITECTURE.md`](./ARCHITECTURE.md) y resultado de la prueba contra el host real en
-> [`docs/F2BIS-INFORME.md`](./docs/F2BIS-INFORME.md).
+> **Estado:** v0.1.0 — F1, F2, F2.1, F3, **F2bis**, **F6** y **F4** implementadas y verificadas.
+> **Publicado** en <https://github.com/davidlopezg/fooday-agent-framework> (público, MIT): se
+> instala con `pi install git:github.com/davidlopezg/fooday-agent-framework`. Detalle completo del
+> diseño en [`ARCHITECTURE.md`](./ARCHITECTURE.md), prueba contra el host real en
+> [`docs/F2BIS-INFORME.md`](./docs/F2BIS-INFORME.md) y piloto de migración en
+> [`docs/F6-INFORME.md`](./docs/F6-INFORME.md).
 
 ---
 
@@ -196,11 +198,20 @@ pi remove  /ruta/a/fooday-agent-framework
 ```
 
 ```bash
+# m2-git · persistente, desde GitHub (F4 · repo público)
+pi install git:github.com/davidlopezg/fooday-agent-framework
+pi remove  git:github.com/davidlopezg/fooday-agent-framework
+```
+
+```bash
 # m5 · cero-config: solo la extensión, sin escribir nada en settings.json
 pi -e /ruta/a/fooday-agent-framework/adapters/pi/extensions/fooday-manifest.ts
 ```
 
-`pi install` **no copia ficheros**: registra la ruta. Pi descubre entonces:
+`pi install` **no copia ficheros**: registra la ruta. Con la fuente `git:` Pi **clona** el repo en
+`<agent-dir>/git/github.com/davidlopezg/fooday-agent-framework` y sirve los recursos desde ahí
+(por eso la forma local es la preferible para desarrollo: se consume *in place*, sin copia).
+Pi descubre entonces:
 
 - `capabilities/skills/*/SKILL.md` → skills (se cargan con el prefijo `fooday-`).
 - `capabilities/agents/*.md` → agentes de `pi-subagents`.

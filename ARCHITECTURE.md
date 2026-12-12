@@ -624,7 +624,7 @@ Que un `SKILL.md` del núcleo sea cargable por un host que no sea Pi. En v0 esto
 | **F1** | Repo nuevo con `MANIFEST.json`, `package.json`, `schemas/`, 1 skill + 1 agente + 1 prompt de ejemplo, `verify.mjs` + tests | `node tooling/verify.mjs` en verde — **hecho 2025-12-11** (§12) |
 | **F2** | `probe.mjs` + T2 (variantes m0–m4) | Informe: recursos descubiertos desde el repo, `settings.json` global sin cambios, `rm -rf tmp` limpio — **hecho**: m0-m4 en verde (§13.1) |
 | **F3** | `adapters/pi/extensions/fooday-manifest.ts` + `/fooday-doctor` + modo `resources_discover` | `pi --mode rpc` devuelve `/fooday-doctor` y las skills — **hecho 2025-12-11** (§13.2) |
-| **F4** | Publicación git (`davidlopezg/fooday-agent-framework`) | repo remoto; **requiere rotar el token (R7)** |
+| **F4** | Publicación git (`davidlopezg/fooday-agent-framework`) | repo remoto; **requiere rotar el token (R7)** — **hecho 2026-12-12**: repo público creado, `main` + tag `v0.1.0` publicados, instalación por `git:` verificada (§15) |
 | **F5** | `fooday-shell` consume el framework vía `packages` (M1), sin copiar nada | `fooday-shell` usa `fooday-*` desde el repo |
 | **F6** | (Opcional, decisión del usuario) migración opt-in de `equipo-dev` / `fooday-n8n` | equivalencia verificada |
 
@@ -707,12 +707,17 @@ contrato en `tests/agent-contract.test.mjs`.
 3. **`pi install` escribe `auth.json` y `models-store.json` vacíos** en un agent-dir nuevo. No es
    una copia del framework, pero ensucia el agent-dir temporal: el probe lo verifica con
    `install-solo-ajustes-propios`.
-4. **Token de GitHub filtrado** en el repo actual (R7): rotar antes de cualquier publicación.
+4. **Token de GitHub filtrado** (R7): los tokens filtrados **no están en este repo** (verificado en
+   el árbol y en el historial), sino en transcripciones **locales** de sesiones de Pi
+   (`~/.pi/agent/sessions/**.jsonl`). El PAT clásico filtrado sigue **activo** contra la API de
+   GitHub y el token OAuth de `gh` (el que está en uso en este dispositivo) aparece en una de esas
+   transcripciones → hay que **revocar el PAT y rotar el OAuth**. Sin efecto sobre lo publicado (§15).
 5. **E-SHADOW es un aviso, no un error**: un conflicto con el entorno global no rompe el repo, pero
    sí puede ocultar una capacidad en uso real.
-6. **F4 (publicación) sigue pendiente** por los límites del usuario: sin commits, sin remoto y sin
-   publicar. `package.json` mantiene `"private": true` justamente para que un `npm publish`
-   accidental no sea posible; decidirlo es una decisión pendiente (§8).
+6. ~~**F4 (publicación) sigue pendiente**~~ — **hecho 2026-12-12** (§15): repo público en GitHub,
+   `main` + tag `v0.1.0` publicados, instalación por `git:` verificada contra Pi 1.9.0. `package.json`
+   mantiene `"private": true` a propósito: impide un `npm publish` accidental (publicar en npm es una
+   decisión aparte, §8) y **no** impide la instalación por `git:`.
 
 ---
 
@@ -798,6 +803,19 @@ el *tooling* de pruebas, no en las capacidades publicadas.
 Un solo host y una sola versión (`pi-subagents` 0.90.0), un solo proveedor de modelo, un proyecto de
 prueba de 8 ficheros y una sola capacidad (`fooday-explorer`). Detalle en `docs/F2BIS-INFORME.md` §7.
 
+---
+
+## 15. Estado de implementación (F4 · publicación, 2026-12-12)
+
+| Pieza | Detalle |
+|---|---|
+| Repositorio | <https://github.com/davidlopezg/fooday-agent-framework> — **público**, licencia MIT; `main` (4 commits) y tag `v0.1.0` (`59920d5`) publicados |
+| Instalación por GitHub | `pi install git:github.com/davidlopezg/fooday-agent-framework` → Pi **clona** en `<agent-dir>/git/github.com/davidlopezg/fooday-agent-framework` y ejecuta `npm install --omit=dev --omit=peer` (los `peerDependencies` de Pi se omiten a propósito) |
+| Verificación | instalado en un `--agent-dir` **temporal y aislado**: descubrimiento correcto (`skill:fooday-repo-map`, `fooday-plan`, `fooday-doctor`) y la **copia clonada pasa su propio `verify.mjs`** (0 errores, 0 avisos) |
+| Huella global | `~/.pi/agent` y el repo intactos durante la prueba (agent-dir temporal). El registro global activo es la **ruta local** (`../../repos/fooday-agent-framework`), no la fuente `git:` — registrar las dos duplicaría recursos (`E-SHADOW`) |
+| Reversión | `pi remove git:github.com/davidlopezg/fooday-agent-framework` (o la ruta local) borra la entrada de `packages`; el clon local se borra con `rm -rf` |
+| R7 (token filtrado) | **fuera del repo publicado**: los tokens filtrados estaban en transcripciones locales de sesiones de Pi; el PAT clásico sigue activo y el token OAuth de `gh` es el activo en este dispositivo → **rotar ambos** (§12.5-4) |
+
 --- para que coincida con lo implementado: los elementos de F2/F3 están marcados como no existentes. Cualquier cambio de este diseño requiere actualizar también `MANIFEST.json` y `schemas/` y volver a pasar `verify.mjs`.*
 
 *Actualizado de nuevo en **F2 (2025-12-11)**: T2 pasa de procedimiento manual a `tooling/probe.mjs`
@@ -809,3 +827,8 @@ real de las herramientas del agente (§12.4).*
 el modo cero-config y `/fooday-doctor` (`tooling/doctor.mjs`,
 `adapters/pi/extensions/fooday-manifest.ts`, `E-EXT`, `tests/doctor.test.mjs`) y las variantes
 `m4` (tarball) y `m5` (cero-config) del probe. Detalle en §13.*
+
+*Actualizado por última vez en **F6 y F4 (2026-12-11 / 2026-12-12)**: se añade el piloto de migración
+de `equipo-dev` (agente `fooday-explorador`, regla `E-HOST` para arrays YAML en línea, informe en
+`docs/F6-INFORME.md`) y la **publicación en GitHub** (repo público, `main` + tag `v0.1.0`,
+instalación por `git:` verificada). Detalle en §15.*
