@@ -832,3 +832,30 @@ el modo cero-config y `/fooday-doctor` (`tooling/doctor.mjs`,
 de `equipo-dev` (agente `fooday-explorador`, regla `E-HOST` para arrays YAML en línea, informe en
 `docs/F6-INFORME.md`) y la **publicación en GitHub** (repo público, `main` + tag `v0.1.0`,
 instalación por `git:` verificada). Detalle en §15.*
+
+---
+
+## 16. Estado de implementación (F7 · equipo completo y guía de uso, 2026-12-12)
+
+| Pieza | Detalle |
+|---|---|
+| Alcance | los cuatro agentes restantes de `equipo-dev` migrados al formato canónico: `fooday-oraculo`, `fooday-planificador`, `fooday-constructor`, `fooday-revisor` (con `fooday-explorador` de F6, el equipo completo) + nueva skill `fooday-equipo` |
+| Método | cuerpo del agente **byte-idéntico** al original; el frontmatter conserva los campos de comportamiento y añade sólo los canónicos (`package`, `advertise`, `excludeTools`, `acceptance`, `defaultReads`, `timeoutMs`, `maxSubagentDepth`, `inheritGlobalContext`) |
+| Evidencia | `docs/evidencia/f7-equipo-evidence.json` — piloto **matriz** (5 roles × original/migrado, 10 ejecuciones reales en Pi): `EQUIVALENCIA DEMOSTRADA` en los cinco roles |
+| Comparación | se compara el **conjunto efectivo** de herramientas (`tools` − `excludeTools`), no `tools` en crudo: la migración *añade* `excludeTools` a los roles de solo lectura y el conjunto no cambia |
+| Escrituras | los cuatro roles de solo lectura dejaron el árbol intacto (0 escrituras antes y después); el constructor modificó los mismos 2 ficheros antes y después y ejecutó la verificación del fixture en ambos casos |
+| Pruebas | `node --test` → 179/179 en verde; `node tooling/verify.mjs` → 0 errores, 0 avisos; `tooling/pilot-migracion.mjs` → `EQUIVALENCIA DEMOSTRADA` |
+| Documentación | `README.md` reescrito con **guía rápida de 5 minutos**: instalar (3 formas), comprobar (`/fooday-doctor`, `verify.mjs`), usar (skills, prompts, `/run`, workflow), actualizar (`pi update` / `git pull`) y desinstalar (`pi remove`); más tablas de capacidades y de comandos |
+| Informe | `docs/F7-INFORME.md` |
+
+**Criterio de aceptación de F7:** el equipo entero debe ser invocable desde el paquete
+(`/run fooday-<rol>`, `/skill:fooday-equipo`) con el mismo comportamiento que los
+originales del host, y un lector nuevo debe poder instalar, comprobar, usar y actualizar el
+paquete leyendo sólo el `README.md`.
+
+---
+
+*Actualizado por última vez en **F7 (2026-12-12)**: se añade la migración del equipo completo de
+`equipo-dev` (4 agentes + skill `fooday-equipo`), el piloto reproducible en matriz
+(`tooling/pilot-migracion.mjs`) y la guía de uso del `README.md`. Detalle en §16 y
+`docs/F7-INFORME.md`.*

@@ -1,7 +1,7 @@
 {
   "$schema": "./schemas/manifest.schema.json",
   "name": "fooday-agent-framework",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Capacidades reutilizables de agente (skills, agentes y prompts) para Pi Coding Agent y otros hosts.",
   "license": "MIT",
   "requires": {
@@ -13,6 +13,14 @@
         "id": "fooday-repo-map",
         "path": "capabilities/skills/fooday-repo-map",
         "description": "Mapea un repositorio: módulos, puntos de entrada, dependencias y riesgo por módulo.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "beta"
+      },
+      {
+        "id": "fooday-equipo",
+        "path": "capabilities/skills/fooday-equipo",
+        "description": "Equipo de subagentes (explorador, oráculo, planificador, constructor, revisor) con cadena, briefs y reglas de trabajo en cadena.",
         "requires": [],
         "conflicts": [],
         "maturity": "beta"
@@ -30,6 +38,38 @@
         "id": "fooday-explorador",
         "path": "capabilities/agents/fooday-explorador.md",
         "description": "Explorador de código de solo lectura heredado de equipo-dev: mapa del repositorio, archivos clave y hallazgos con ruta exacta.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "draft"
+      },
+      {
+        "id": "fooday-oraculo",
+        "path": "capabilities/agents/fooday-oraculo.md",
+        "description": "Segunda opinión crítica de solo lectura: cuestiona planes, valida suposiciones y ordena riesgos por severidad.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "draft"
+      },
+      {
+        "id": "fooday-planificador",
+        "path": "capabilities/agents/fooday-planificador.md",
+        "description": "Planificador de solo lectura: convierte un objetivo y los hallazgos en un plan verificable con pasos, alcance y criterios de aceptación.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "draft"
+      },
+      {
+        "id": "fooday-constructor",
+        "path": "capabilities/agents/fooday-constructor.md",
+        "description": "Constructor: único rol con escritura. Implementa el plan aprobado y reporta la verificación ejecutada.",
+        "requires": [],
+        "conflicts": [],
+        "maturity": "draft"
+      },
+      {
+        "id": "fooday-revisor",
+        "path": "capabilities/agents/fooday-revisor.md",
+        "description": "Revisor de solo lectura: audita lo implementado y devuelve hallazgos por severidad con ruta y escenario.",
         "requires": [],
         "conflicts": [],
         "maturity": "draft"

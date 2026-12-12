@@ -25,11 +25,20 @@ const adapter = readJson(join(REPO, "adapters", "pi", "adapter.json"));
 
 /** Contrato público congelado: si cambia, es un cambio deliberado y mayor. */
 const CONTRATO = {
-  skills: [{ id: "fooday-repo-map", path: "capabilities/skills/fooday-repo-map" }],
+  // F7 · se añade la skill del equipo (fooday-equipo).
+  skills: [
+    { id: "fooday-repo-map", path: "capabilities/skills/fooday-repo-map" },
+    { id: "fooday-equipo", path: "capabilities/skills/fooday-equipo" },
+  ],
   // F6 · piloto: se añade fooday-explorador (migración del agente «explorador» de equipo-dev).
+  // F7 · se añaden los otros cuatro roles del equipo (oraculo, planificador, constructor, revisor).
   agents: [
     { id: "fooday-explorer", path: "capabilities/agents/fooday-explorer.md" },
     { id: "fooday-explorador", path: "capabilities/agents/fooday-explorador.md" },
+    { id: "fooday-oraculo", path: "capabilities/agents/fooday-oraculo.md" },
+    { id: "fooday-planificador", path: "capabilities/agents/fooday-planificador.md" },
+    { id: "fooday-constructor", path: "capabilities/agents/fooday-constructor.md" },
+    { id: "fooday-revisor", path: "capabilities/agents/fooday-revisor.md" },
   ],
   prompts: [{ id: "fooday-plan", path: "capabilities/prompts/fooday-plan.md" }],
 };

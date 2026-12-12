@@ -7,12 +7,164 @@ El objetivo no es acumular prompts: es un paquete **modular, verificable y compa
 cada capacidad tiene un contrato declarado, se comprueba automáticamente y se puede registrar
 en cualquier host sin duplicar contenido.
 
-> **Estado:** v0.1.0 — F1, F2, F2.1, F3, **F2bis**, **F6** y **F4** implementadas y verificadas.
-> **Publicado** en <https://github.com/davidlopezg/fooday-agent-framework> (público, MIT): se
-> instala con `pi install git:github.com/davidlopezg/fooday-agent-framework`. Detalle completo del
-> diseño en [`ARCHITECTURE.md`](./ARCHITECTURE.md), prueba contra el host real en
-> [`docs/F2BIS-INFORME.md`](./docs/F2BIS-INFORME.md) y piloto de migración en
-> [`docs/F6-INFORME.md`](./docs/F6-INFORME.md).
+> **Estado:** v0.2.0 — F1, F2, F2.1, F3, **F2bis**, **F4**, **F6** y **F7** implementadas y
+> verificadas.
+> **Publicado** en <https://github.com/davidlopezg/fooday-agent-framework> (público, MIT).
+> Detalle completo del diseño en [`ARCHITECTURE.md`](./ARCHITECTURE.md), prueba contra el host
+> real en [`docs/F2BIS-INFORME.md`](./docs/F2BIS-INFORME.md) y pilotos de migración en
+> [`docs/F6-INFORME.md`](./docs/F6-INFORME.md) y [`docs/F7-INFORME.md`](./docs/F7-INFORME.md).
+
+---
+
+## Guía rápida (5 minutos)
+
+### 1. Instalar
+
+Elige **una** de las tres formas. Todas sirven los recursos **desde el repositorio**, sin copiar
+ficheros a tu proyecto.
+
+**A · Desde GitHub (lo normal para usar el framework)**
+
+```bash
+pi install git:github.com/davidlopezg/fooday-agent-framework
+```
+
+Pi clona el repo en `<agent-dir>/git/github.com/davidlopezg/fooday-agent-framework` y lo sirve
+desde ahí. Es la forma que usa cualquiera que no sea el autor.
+
+**B · Desde una copia local (si quieres desarrollar o modificar el framework)**
+
+```bash
+pi install /ruta/a/fooday-agent-framework
+```
+
+Se registra la ruta y se consume *in place*: lo que edites en el repo se ve inmediatamente,
+sin reinstalar nada.
+
+**C · Sin tocar ninguna configuración (CI, pruebas, entorno efímero)**
+
+```bash
+pi -e /ruta/a/fooday-agent-framework/adapters/pi/extensions/fooday-manifest.ts
+```
+
+Cero-config: no se escribe nada en `~/.pi/agent/settings.json`. Funciona igual, pero la extensión
+tiene que estar cargada en cada sesión.
+
+Requisitos: **Pi ≥ 1.7.0** (declarado en `MANIFEST.json:requires.pi` y en el adapter).
+
+### 2. Comprobar que está bien
+
+```bash
+pi -e /ruta/a/fooday-agent-framework/adapters/pi/extensions/fooday-manifest.ts
+> /fooday-doctor
+```
+
+`/fooday-doctor` es un comando de **solo lectura** que diagnostica la instalación: manifiesto,
+versiones, capacidades en disco, colisiones con tu entorno global y modo de carga. Acepta
+`--json` para una salida legible por máquina.
+
+Si instalaste por la forma A o B, y ya tienes el repo a mano:
+
+```bash
+node tooling/verify.mjs     # verifica el repositorio entero: 0 errores = correcto
+```
+
+### 3. Usar
+
+Dentro de una sesión de Pi:
+
+```text
+/fooday-plan <objetivo>              # genera un plan: pasos, ficheros, riesgos, verificación
+/skill:fooday-repo-map               # mapea el repositorio donde estás
+/skill:fooday-equipo                 # el equipo de subagentes: cadena, briefs y reglas
+/run fooday-explorador <lo que sea>  # lanza un rol del equipo sobre una tarea
+```
+
+Los agentes también se pueden lanzar desde el agente principal con la herramienta `subagent`
+(código o(json)…) o con un bloque `js` de *workflow* para encadenar varios:
+
+```js
+const exploracion = await runs.run("exploracion", { agent: "fooday-explorador", task: "mapea src/" });
+const plan = await runs.run("plan", { agent: "fooday-planificador", task: "planifica: " + exploracion.output });
+const cambios = await runs.run("implementacion", { agent: "fooday-constructor", task: "implementa: " + plan.output });
+const revision = await runs.run("revision", { agent: "fooday-revisor", task: "revisa: " + cambios.output });
+return { plan: plan.output, cambios: cambios.output, revision: revision.output };
+```
+
+(El bloque `js` va **en el mismo mensaje** que la llamada `subagent` con `workflow: true`.)
+
+La skill `fooday-equipo` explica la cadena, las reglas (un solo escritor, el padre decide,
+brief explícito, nada de publicación) y las plantillas de brief por rol.
+
+### 4. Actualizar
+
+```bash
+pi update git:github.com/davidlopezg/fooday-agent-framework   # actualiza el paquete de GitHub
+pi update                                                      # actualiza todos los paquetes
+```
+
+Para una instalación por GitHub, `update` hace `git fetch` + reset del clon y reinstala las
+dependencias. Si usas la **forma B** (ruta local), no hay nada que actualizar en Pi: tu copia ya
+está viva, así que basta con `git pull` en ella.
+
+### 5. Desinstalar
+
+```bash
+pi remove git:github.com/davidlopezg/fooday-agent-framework
+pi remove /ruta/a/fooday-agent-framework
+```
+
+`remove` borra el registro y, en el caso de GitHub, el clon; no toca tus proyectos.
+
+---
+
+## Qué incluye
+
+| Tipo | Identificador | Qué hace | Cómo se usa |
+|---|---|---|---|
+| Prompt | `fooday-plan` | Convierte un objetivo en un plan verificable (pasos, ficheros, riesgos) | `/fooday-plan <objetivo>` |
+| Skill | `fooday-repo-map` | Mapea un repositorio: módulos, entradas, dependencias y riesgo por módulo | `/skill:fooday-repo-map` |
+| Skill | `fooday-equipo` | Equipo de 5 subagentes con cadena, briefs y reglas de trabajo en cadena | `/skill:fooday-equipo` |
+| Agente | `fooday-explorer` | Explorador de solo lectura: mapa de módulos con riesgos | `/run fooday-explorer …` |
+| Agente | `fooday-explorador` | Explorador heredado de `equipo-dev`: mapa del repo, ficheros clave, hallazgos con ruta | `/run fooday-explorador …` |
+| Agente | `fooday-oraculo` | Segunda opinión crítica: cuestiona planes y ordena riesgos por severidad | `/run fooday-oraculo …` |
+| Agente | `fooday-planificador` | Convierte objetivo + hallazgos en un plan con alcance y criterios de aceptación | `/run fooday-planificador …` |
+| Agente | `fooday-constructor` | **Único rol que escribe**: implementa el plan y reporta la verificación real | `/run fooday-constructor …` |
+| Agente | `fooday-revisor` | Audita lo implementado: hallazgos por severidad con ruta y escenario | `/run fooday-revisor …` |
+| Comando | `fooday-doctor` | Diagnóstico de solo lectura de la instalación | `/fooday-doctor` |
+
+### El equipo, en orden
+
+```text
+explorador  →  planificador  →  constructor  →  revisor
+                  (lee)          (lee)          (lee)
+                                (escribe)
+                 └──── oráculo: segunda opinión, en cualquier punto ────┘
+```
+
+Reglas que la skill `fooday-equipo` fija y que los agentes respetan:
+
+- **Un solo escritor.** Sólo `fooday-constructor` modifica ficheros; el resto es de solo lectura.
+- **El padre decide.** El agente que lanza la cadena es quien encadena, escala o para.
+- **Brief explícito.** Cada rol recibe qué hacer, con qué contexto y con qué criterio de aceptación.
+- **Sin publicación.** Nadie hace commit, push ni despliegue salvo que la tarea lo pida.
+- **Sin secretos.** Los briefs no llevan credenciales ni datos sensibles.
+
+---
+
+## Comandos
+
+| Comando | Qué hace | Dónde está |
+|---|---|---|
+| `/fooday-plan <objetivo>` | Genera un plan de trabajo a partir de un objetivo | `capabilities/prompts/fooday-plan.md` |
+| `/fooday-doctor` | Diagnostica la instalación (solo lectura) | `adapters/pi/extensions/fooday-manifest.ts` |
+| `/skill:fooday-repo-map` | Mapea el repositorio actual | `capabilities/skills/fooday-repo-map/` |
+| `/skill:fooday-equipo` | Describe el equipo, la cadena y los briefs | `capabilities/skills/fooday-equipo/` |
+| `/run <agente> <tarea>` | Lanza un subagente (de `pi-subagents`) | `capabilities/agents/` |
+| `pi install <fuente>` | Instala el paquete (ruta o `git:github.com/…`) | gestor de paquetes de Pi |
+| `pi update [fuente]` | Actualiza el paquete (o todos) | gestor de paquetes de Pi |
+| `pi remove <fuente>` | Desinstala el paquete | gestor de paquetes de Pi |
+| `pi list` | Lista los paquetes y capacidades registradas | gestor de paquetes de Pi |
 
 ---
 
@@ -45,15 +197,23 @@ fooday-agent-framework/
 │           └── fooday-manifest.ts  # extensión: modo cero-config + /fooday-doctor
 ├── capabilities/
 │   ├── agents/                  # agentes (formato pi-subagents)
-│   │   └── fooday-explorer.md
+│   │   ├── fooday-explorer.md
+│   │   ├── fooday-explorador.md
+│   │   ├── fooday-oraculo.md
+│   │   ├── fooday-planificador.md
+│   │   ├── fooday-constructor.md
+│   │   └── fooday-revisor.md
 │   ├── prompts/                 # comandos de prompt (formato Pi)
 │   │   └── fooday-plan.md
 │   └── skills/                  # skills (formato Agent Skills)
-│       └── fooday-repo-map/SKILL.md
+│       ├── fooday-repo-map/SKILL.md
+│       └── fooday-equipo/SKILL.md
 ├── docs/                        # informes históricos persistidos (fuera del tarball)
 │   ├── F2-INFORME.md            # informe de F2 tal como se entregó
 │   ├── F2BIS-INFORME.md         # verificación contra el host real (pi-subagents 0.90.0)
-│   ├── evidencia/               # evidencia saneada de F2bis
+│   ├── F6-INFORME.md            # piloto de migración del explorador
+│   ├── F7-INFORME.md            # piloto de migración del equipo completo
+│   ├── evidencia/               # evidencia saneada de F2bis, F6 y F7
 │   └── PAQUETE-REVISION.md      # snapshot literal del repo al terminar F2
 ├── schemas/                     # contratos JSON Schema (fuente de verdad)
 │   ├── adapter.schema.json
@@ -66,6 +226,8 @@ fooday-agent-framework/
 │   ├── host-contract.test.mjs   # el agente cumple el contrato REAL de pi-subagents (diferencial)
 │   ├── discovery.test.mjs       # integración: descubrimiento sin copia (requiere `pi`)
 │   ├── doctor.test.mjs          # diagnóstico + modo cero-config (unitario + integración)
+│   ├── f6-explorador-migration.test.mjs  # migración del explorador: no destructividad
+│   ├── f7-equipo-migration.test.mjs     # migración del equipo: no destructividad
 │   ├── fixtures/valid/          # mini-repo válido (todo lo mínimo, sin extras)
 │   ├── mutations.mjs            # 27 mutaciones que provocan un error concreto
 │   ├── no-regression.test.mjs   # contrato congelado + cobertura de mutaciones
@@ -76,6 +238,8 @@ fooday-agent-framework/
     ├── frontmatter.mjs          # parser de frontmatter compartido (verificador y tests)
     ├── host-contract.mjs        # espejo verificado del validador de acceptance de pi-subagents
     ├── package.mjs              # empaquetado reproducible (npm pack + comprobaciones)
+    ├── pilot-f6-explorador.mjs  # piloto de migración (1 agente, config + ejecución real)
+    ├── pilot-migracion.mjs      # piloto de migración (matriz de agentes, config + ejecución real)
     ├── probe.mjs                # T2 reproducible: variantes m0 … m5
     └── verify.mjs               # verificador estático (sin deps, sin red)
 ```
@@ -91,7 +255,7 @@ node tooling/verify.mjs            # verifica el repositorio (exit 0 = ok, 1 = e
 node tooling/verify.mjs --env      # además comprueba colisiones con ~/.pi/agent
 node tooling/verify.mjs --json     # salida legible por máquina
 node tooling/verify.mjs --host-contract <ruta-de-pi-subagents>   # valida contra el host real
-node --test                        # suite completa (88 tests)
+node --test                        # suite completa
 node tooling/package.mjs --check   # empaquetado reproducible (tarball y copia descomprimida)
 node tooling/probe.mjs --all       # 6 variantes contra el Pi instalado (m0 … m5)
 ```
@@ -115,6 +279,7 @@ fallo concreto y comprueba que aparece el código esperado con el exit code corr
 | Empaquetado | `tests/packaging.test.mjs` | El tarball se genera, no arrastra basura y la copia descomprimida pasa su propio `verify.mjs` | no |
 | Diagnóstico | `tests/doctor.test.mjs` | La lógica del doctor y el modo cero-config (unitario + integración) | no |
 | Integración | `tests/discovery.test.mjs` | Pi descubre la skill y el prompt **desde el repo**, sin copiar nada | no |
+| Migración | `tests/f6-explorador-migration.test.mjs`, `tests/f7-equipo-migration.test.mjs` | Migrar un agente no destructivo: el original intacto, el prompt byte-idéntico, sólo campos canónicos añadidos | no |
 
 ### T2 reproducible: `tooling/probe.mjs`
 
@@ -172,80 +337,18 @@ Para que no se repitan, el framework incorpora:
   que el espejo y el host coincidan, y que el agente real pase el pipeline del host.
 - `E-HOST` / `W-HOST` en `verify.mjs`: el contrato del host se comprueba sin red ni Pi.
 
----
+### Migraciones no destructivas (F6 · F7)
 
-## Uso con Pi
+Los agentes heredados de `equipo-dev` se migraron al formato canónico **sin tocar los originales**:
+el original sigue en su sitio, byte-idéntico, y su copia congelada vive en
+`docs/referencia/equipo-dev/`. Lo único que cambia es el *envoltorio*: el cuerpo (el prompt de
+sistema) es byte-idéntico y el frontmatter sólo añade campos canónicos (`package`, `advertise`,
+`excludeTools`, `acceptance`, `defaultReads`, `timeoutMs`, `maxSubagentDepth`).
 
-El paquete se consume en su sitio, sin copias. Cuatro formas, todas verificadas por
-`tooling/probe.mjs` (variantes `m0`…`m5`):
-
-```bash
-# m0 · prueba puntual, sin tocar ninguna configuración
-pi --skill ./capabilities/skills --prompt-template ./capabilities/prompts
-```
-
-```bash
-# m1 · persistente: una entrada en ~/.pi/agent/settings.json (ruta relativa recomendada)
-{
-  "packages": ["../../repos/fooday-agent-framework"]
-}
-```
-
-```bash
-# m2 · persistente: el propio gestor de Pi
-pi install /ruta/a/fooday-agent-framework
-pi remove  /ruta/a/fooday-agent-framework
-```
-
-```bash
-# m2-git · persistente, desde GitHub (F4 · repo público)
-pi install git:github.com/davidlopezg/fooday-agent-framework
-pi remove  git:github.com/davidlopezg/fooday-agent-framework
-```
-
-```bash
-# m5 · cero-config: solo la extensión, sin escribir nada en settings.json
-pi -e /ruta/a/fooday-agent-framework/adapters/pi/extensions/fooday-manifest.ts
-```
-
-`pi install` **no copia ficheros**: registra la ruta. Con la fuente `git:` Pi **clona** el repo en
-`<agent-dir>/git/github.com/davidlopezg/fooday-agent-framework` y sirve los recursos desde ahí
-(por eso la forma local es la preferible para desarrollo: se consume *in place*, sin copia).
-Pi descubre entonces:
-
-- `capabilities/skills/*/SKILL.md` → skills (se cargan con el prefijo `fooday-`).
-- `capabilities/agents/*.md` → agentes de `pi-subagents`.
-- `capabilities/prompts/*.md` → comandos de prompt (`/fooday-plan`).
-
-Requisitos: **Pi ≥ 1.7.0** (declarado en `MANIFEST.json:requires.pi` y en el adapter). Verificado
-ejecutando el mismo `tooling/probe.mjs` contra Pi `1.7.0` y Pi `1.9.0`: **148/148 checks en verde
-en las dos versiones** y el mismo descubrimiento de skill, prompt, comando y agente. La evidencia
-está en [`docs/evidencia/pi-compat-evidence.json`](./docs/evidencia/pi-compat-evidence.json).
-
-### Modo cero-config
-
-Cuando la extensión está cargada, Pi pregunta a las extensiones por sus recursos
-(`resources_discover`). La extensión `fooday-manifest.ts` devuelve las rutas de sus skills y
-prompts calculadas en runtime, así que **no hace falta tocar `settings.json` en absoluto**:
-
-- Cero huella global: ideal para CI, pruebas y entornos efímeros.
-- Los recursos se sirven **desde el repositorio**, sin copias.
-- Si el framework ya está registrado como paquete, la extensión se aparta (no duplica el
-  registro ni degrada la procedencia del recurso).
-
-### `/fooday-doctor`
-
-Comando de solo lectura que diagnostica la instalación:
-
-```bash
-pi -e ./adapters/pi/extensions/fooday-manifest.ts
-> /fooday-doctor
-```
-
-Comprueba el manifiesto, la coherencia de versiones, las capacidades en disco, la coherencia de
-ids, el frontmatter, el adaptador, la declaración de la extensión, la compatibilidad con la
-versión del host, las copias en el entorno global y el modo de carga. Acepta `--json` para una
-salida legible por máquina.
+El piloto (`tooling/pilot-migracion.mjs`) no se queda en el papel: para cada rol compara la
+**configuración efectiva** que resuelve el host campo a campo y ejecuta el agente **real** en Pi
+sobre un repositorio de prueba, en copia aparte para original y migración, y compara informes y
+escrituras. Evidencia: [`docs/evidencia/f7-equipo-evidence.json`](./docs/evidencia/f7-equipo-evidence.json).
 
 ---
 

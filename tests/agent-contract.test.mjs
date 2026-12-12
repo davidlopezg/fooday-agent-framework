@@ -90,7 +90,20 @@ const KNOWN_FIELDS = new Set([
  * Verificado contra el bundle instalado: dist/**.js → `name: "bash|edit|find|grep|ls|read|write"`.
  * Pi no tiene herramienta `glob` (usa `find`).
  */
-const PI_BUILTIN_TOOLS = new Set(["read", "write", "edit", "bash", "grep", "find", "ls"]);
+/**
+ * Herramientas que el host puede resolver: las integradas de Pi y las que aporta la
+ * extensión pi-subagents (`contact_supervisor`, el canal de consulta al padre).
+ */
+const PI_BUILTIN_TOOLS = new Set([
+  "read",
+  "write",
+  "edit",
+  "bash",
+  "grep",
+  "find",
+  "ls",
+  "contact_supervisor",
+]);
 const MUTATING_TOOLS = ["write", "edit", "bash"];
 
 /* ───────────────────────── regla de descubrimiento ───────────────────────── */

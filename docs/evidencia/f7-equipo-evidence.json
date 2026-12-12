@@ -1,0 +1,1376 @@
+{
+  "generatedAt": "2026-12-12T07:25:40.314Z",
+  "host": {
+    "piBin": "/data/data/com.termux/files/home/repos/fooday-shell/node_modules/.bin/pi",
+    "model": "minimax/MiniMax-M3.1-Flash",
+    "subagents": "/data/data/com.termux/files/home/.pi/agent/npm/node_modules/pi-subagents"
+  },
+  "fixture": {
+    "package.json": "{\n  \"name\": \"acme-billing\",\n  \"version\": \"0.3.1\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+    "README.md": "# Acme Billing\nServicio de facturación. Autenticación en src/auth/.\n",
+    "src/auth/login.js": "export function login(user, password) {\n  if (!user || !password) return false;\n  return user === \"admin\" && password === process.env.ADMIN_PW;\n}\n",
+    "src/auth/session.js": "import { randomUUID } from \"node:crypto\";\nexport function createSession(user) {\n  return `${user}-${randomUUID()}`;\n}\n",
+    "tests/auth.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { login } from \"../src/auth/login.js\";\n\ntest(\"login rechaza usuario vacío\", () => {\n  assert.equal(login(\"\", \"x\"), false);\n});\n",
+    "docs/arquitectura.md": "# Arquitectura\nEl login valida contra ADMIN_PW y la sesión se firma con un UUID.\n"
+  },
+  "roles": [
+    {
+      "rol": "explorador",
+      "id": "fooday-explorador",
+      "ok": true,
+      "original": {
+        "path": "/data/data/com.termux/files/home/.pi/agent/agents/explorador.md",
+        "sha256": "1b525c0c1ef27640e353297ce813c8ee3befe36d702ea0ba8cd26ae6f8477933"
+      },
+      "discovery": {
+        "before": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/explorador/agent-before",
+          "agent": "explorador"
+        },
+        "after": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/explorador/agent-after",
+          "agent": "fooday-agent-framework.fooday-explorador"
+        }
+      },
+      "config": {
+        "before": {
+          "name": "explorador",
+          "description": "Explorador de código. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos. Es de solo lectura y nunca modifica nada.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "excludeTools": null,
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "model": "minimax/MiniMax-M3.1-Flash",
+          "modelProvider": null,
+          "thinking": "low",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "25d83a08ac5fa94807074226f0f3e31b668a2c1f3fa0e054120793d2b731fe5c",
+          "systemPromptLength": 1417,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": null,
+          "timeoutMs": null,
+          "maxSubagentDepth": null,
+          "package": null,
+          "advertise": null,
+          "aliases": [
+            "exploracion",
+            "reconocimiento",
+            "mapeo"
+          ],
+          "source": "user",
+          "scope": null
+        },
+        "after": {
+          "name": "fooday-agent-framework.fooday-explorador",
+          "description": "Explorador de código de solo lectura. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos verificados con su ruta exacta.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "excludeTools": [
+            "bash",
+            "write",
+            "edit"
+          ],
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "model": "minimax/MiniMax-M3.1-Flash",
+          "modelProvider": null,
+          "thinking": "low",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "25d83a08ac5fa94807074226f0f3e31b668a2c1f3fa0e054120793d2b731fe5c",
+          "systemPromptLength": 1417,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": [
+            "package.json"
+          ],
+          "timeoutMs": null,
+          "maxSubagentDepth": 1,
+          "package": null,
+          "advertise": false,
+          "aliases": [
+            "exploracion",
+            "reconocimiento",
+            "mapeo"
+          ],
+          "source": "package",
+          "scope": null
+        },
+        "differences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "description",
+            "before": "Explorador de código. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos. Es de solo lectura y nunca modifica nada.",
+            "after": "Explorador de código de solo lectura. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos verificados con su ruta exacta."
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "explorador",
+            "after": "fooday-agent-framework.fooday-explorador"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "equivalenceDifferences": [],
+        "documentedDifferences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "description",
+            "before": "Explorador de código. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos. Es de solo lectura y nunca modifica nada.",
+            "after": "Explorador de código de solo lectura. Mapea el repositorio, localiza archivos, referencias y puntos de entrada, y reporta hallazgos verificados con su ruta exacta."
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "explorador",
+            "after": "fooday-agent-framework.fooday-explorador"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "unexpectedDifferences": []
+      },
+      "execution": {
+        "before": {
+          "ok": true,
+          "agent": "explorador",
+          "events": 108
+        },
+        "after": {
+          "ok": true,
+          "agent": "fooday-agent-framework.fooday-explorador",
+          "events": 153
+        }
+      },
+      "writes": {
+        "before": [],
+        "after": []
+      },
+      "comparison": {
+        "sections": {
+          "before": [
+            {
+              "section": "Resumen de la estructura",
+              "present": true
+            },
+            {
+              "section": "Archivos clave",
+              "present": true
+            },
+            {
+              "section": "Hallazgos importantes",
+              "present": true
+            }
+          ],
+          "after": [
+            {
+              "section": "Resumen de la estructura",
+              "present": true
+            },
+            {
+              "section": "Archivos clave",
+              "present": true
+            },
+            {
+              "section": "Hallazgos importantes",
+              "present": true
+            }
+          ],
+          "equal": true
+        },
+        "lengths": {
+          "before": 3537,
+          "after": 3736
+        }
+      },
+      "criteria": {
+        "ambosAgentesDescubiertos": true,
+        "configEfectivaEquivalente": true,
+        "sinDiferenciasInesperadas": true,
+        "promptDeSistemaIdentico": true,
+        "ejecucionCorrectaAntes": true,
+        "ejecucionCorrectaDespues": true,
+        "seccionesObligatoriasEnAmbos": true,
+        "escriturasSegunElRol": true
+      },
+      "reports": {
+        "before": "### Resumen de la estructura\n\nProyecto **acme-billing** v0.3.1 (`package.json:1-4`), un servicio de facturación minimalista en JavaScript ESM con `node --test` como único script. Estructura plana:\n\n- `src/auth/` — el único módulo con código; contiene el flujo de autenticación.\n- `tests/` — un único archivo de tests de auth.\n- `docs/arquitectura.md` — descripción breve del flujo de login.\n\nEl flujo de login es de dos pasos: `login(user, password)` valida credenciales contra una variable de entorno y devuelve booleano; `createSession(user)` genera un identificador de sesión. **No existe servidor HTTP, ni rutas, ni capa de persistencia, ni middleware**: nada consume `createSession` hoy (verificado por grep: solo aparece en su propia definición).\n\n### Archivos clave\n\n- `src/auth/login.js:1-4` — `login(user, password)`: guarda contra `!user || !password` y compara `user === \"admin\" && password === process.env.ADMIN_PW`. Es el punto de entrada del flujo de autenticación.\n- `src/auth/session.js:1-4` — `createSession(user)`: devuelve `${user}-${randomUUID()}` (importa `randomUUID` de `node:crypto`).\n- `tests/auth.test.js:1-7` — único test: `login(\"\", \"x\")` debe devolver `false`. Importa desde `../src/auth/login.js`.\n- `package.json:1-4` — `name: acme-billing`, `version: 0.3.1`, `scripts.test: node --test`. Sin `dependencies`, sin `type: \"module\"` (el ESM funciona por extensión `.js` con… ver trampas).\n- `docs/arquitectura.md:1-2` — documenta que el login valida contra `ADMIN_PW` y la sesión \"se firma con un UUID\".\n- `README.md:1-2` — apunta a `src/auth/` como ubicación de la autenticación.\n\n### Hallazgos importantes\n\n- **Credenciales hardcodeadas**: el usuario válido `\"admin\"` está en el código (`src/auth/login.js:3`); solo la contraseña se externaliza a `process.env.ADMIN_PW`. Si `ADMIN_PW` no está definida, `password` sería `undefined` y `login(user, undefined)` solo pasaría con `password` falsy — pero el guard de la línea 2 ya devuelve `false` en ese caso, así que en la práctica **el env var es obligatorio** para que el login funcione.\n- **Comparación no constant-time** (`===` en `src/auth/login.js:3`): riesgo teórico de timing attack; no hay hashing ni verificación de contraseña — la contraseña en claro se compara directamente con el env var.\n- **Sin `type: \"module\"` en `package.json`**, pero los archivos usan `import`/`export`. El test corre con `node --test`; funciona probablemente por detección automática de ESM de Node (o podría fallar en versiones antiguas). No pude verificar la versión de Node instalada: no hay `engines`, `.nvmrc` ni lockfile.\n- **Cobertura de tests mínima**: solo se prueba la rama de entrada vacía. **No hay ningún test** para `login(\"admin\", <pw correcta>)`, para credenciales incorrectas, ni para `createSession`. Tampoco tests que fijen el env var `ADMIN_PW`.\n- **`createSession` no está integrado**: no hay consumidor, ni expiración, ni firma criptográfica real (el UUID es aleatorio, no firma), ni almacenamiento de sesiones.\n- **Ausencia de infraestructura**: no hay servidor HTTP, rutas, base de datos, Dockerfile, CI, `.gitignore`, `.env.example` ni lockfile. No hay archivos ocultos en la raíz (verificado con `ls` incluyendo dotfiles).\n- **Vacío de información**: no se puede determinar de dónde se lee `ADMIN_PW` ni quién invoca `login`/`createSession` en runtime — no hay punto de entrada (no existe `index.js`, `main.js` ni `bin`). Para averiguarlo habría que revisar el historial de git o el despliegue externo; el repositorio tal como está no lo contiene.",
+        "after": "### Resumen de la estructura\n\nProyecto `acme-billing` v0.3.1: servicio de facturación en JavaScript ESM mínimo (Node). El árbol real es muy pequeño:\n\n- `src/auth/login.js` — único punto de validación de credenciales.\n- `src/auth/session.js` — creación de sesión.\n- `tests/auth.test.js` — único test, usa `node:test` (`npm test` → `node --test`).\n- `docs/arquitectura.md` — una línea de descripción del flujo.\n\nNo hay servidor HTTP, rutas, entry point (`main`/`bin`), configuración de despliegue, `.env`, `.env.example`, lockfile, ni dependencias declaradas (sin `dependencies`/`devDependencies`). El flujo principal de login es: consumidor → `login(user, password)` → comparación contra literal `\"admin\"` y `process.env.ADMIN_PW` → (aún no existe) `createSession(user)`.\n\n### Archivos clave\n\n- `src/auth/login.js:1-4` — exporta `login(user, password)`; rechaza vacío/falsy y compara `user === \"admin\"` y `password === process.env.ADMIN_PW`.\n- `src/auth/session.js:1-4` — exporta `createSession(user)`, devuelve `${user}-${randomUUID()}` usando `node:crypto`.\n- `tests/auth.test.js:5-7` — test `node:test` que comprueba `login(\"\", \"x\") === false`; no cubre ruta de éxito.\n- `docs/arquitectura.md:2` — documenta que el login valida contra `ADMIN_PW` y que la sesión se firma con un UUID.\n- `package.json:1-4` — nombre/versión y script `test: node --test`; sin tipo de módulo explícito ni dependencias.\n- `README.md:2` — señala `src/auth/` como ubicación de la autenticación.\n\n### Hallazgos importantes\n\n- Verificado: la credencial de usuario está hardcodeada como `\"admin\"` en `src/auth/login.js:3`; la contraseña es exclusivamente `process.env.ADMIN_PW`.\n- Verificado: `src/auth/login.js:3` no distingue \"contraseña incorrecta\" de \"variable `ADMIN_PW` ausente\": si `ADMIN_PW` no está definida, la comparación falla salvo que el argumento sea truthy e igual a `undefined` (imposible), por lo que el acceso queda cerrado pero sin mensaje de diagnóstico.\n- Verificado: no existe ningún archivo `.env`, `.env.example` ni documento que indique cómo se define `ADMIN_PW`; `grep` sólo encuentra la referencia en `src/auth/login.js:3` y `docs/arquitectura.md:2`. El flujo de login depende de una variable de entorno sin fuente documentada — vacío de información: hay que consultar al proveedor/despliegue para saber su nombre y gestión.\n- Verificado: `src/auth/login.js:2` hace el chequeo de vacío con `!user || !password`; una contraseña de un solo carácter o cualquier cadena no vacía se compara en texto plano (`===`), sin hash, sin coste de comparación constante ni rate limiting en el módulo.\n- Verificado: `src/auth/session.js:2-4` genera tokens con `randomUUID()` (122 bits de entropía), pero no existe almacenamiento, expiración, validación ni revocación de sesión; tampoco hay consumidor que llame a `createSession` (grep de `session` sólo devuelve el propio archivo y la mención en docs).\n- Verificado: `tests/auth.test.js` cubre un único caso negativo (usuario vacío). No hay test de éxito, ni de password incorrecta, ni de `ADMIN_PW` ausente; tampoco pruebas de `createSession`.\n- Riesgo operativo: `package.json` no define `\"type\": \"module\"`, pero los archivos usan `import`/`export` y `tests/auth.test.js:3` usa `import`. Node interpretará `.js` como CommonJS salvo que exista un `package.json` anidado en `src/` o `tests/` con `\"type\": \"module\"` — no se encontró ninguno (`find` sobre todo el árbol); hay que verificar si `npm test` falla en el entorno real.\n- Vacío de información: no hay servidor HTTP ni rutas, así que no es determinable desde el repositorio cómo se exponen el login y la sesión al exterior, ni qué formato de respuesta se espera. Para cerrarlo habría que localizar el gateway/API aparte o preguntar al equipo."
+      }
+    },
+    {
+      "rol": "planificador",
+      "id": "fooday-planificador",
+      "ok": true,
+      "original": {
+        "path": "/data/data/com.termux/files/home/.pi/agent/agents/planificador.md",
+        "sha256": "ee9d3796423066d8e82e3c75c36204608753c8d4efcefd138f0a7af90ce7b906"
+      },
+      "discovery": {
+        "before": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/planificador/agent-before",
+          "agent": "planificador"
+        },
+        "after": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/planificador/agent-after",
+          "agent": "fooday-agent-framework.fooday-planificador"
+        }
+      },
+      "config": {
+        "before": {
+          "name": "planificador",
+          "description": "Planificador. Convierte un objetivo y los hallazgos del explorador en un plan de acción ordenado y verificable. No escribe código ni modifica archivos.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "excludeTools": null,
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "high",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "08c907fabb220ca5e2501f8896050fd5e2f7ebd6385b1f5d1f411d3033a8e103",
+          "systemPromptLength": 1345,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": null,
+          "timeoutMs": null,
+          "maxSubagentDepth": null,
+          "package": null,
+          "advertise": null,
+          "aliases": [
+            "plan",
+            "estrategia",
+            "arquitectura"
+          ],
+          "source": "user",
+          "scope": null
+        },
+        "after": {
+          "name": "fooday-agent-framework.fooday-planificador",
+          "description": "Planificador. Convierte un objetivo y los hallazgos del explorador en un plan de acción ordenado y verificable. No escribe código ni modifica archivos.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "excludeTools": [
+            "bash",
+            "write",
+            "edit"
+          ],
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "high",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "08c907fabb220ca5e2501f8896050fd5e2f7ebd6385b1f5d1f411d3033a8e103",
+          "systemPromptLength": 1345,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": [
+            "package.json"
+          ],
+          "timeoutMs": null,
+          "maxSubagentDepth": 1,
+          "package": null,
+          "advertise": false,
+          "aliases": [
+            "plan",
+            "estrategia",
+            "arquitectura"
+          ],
+          "source": "package",
+          "scope": null
+        },
+        "differences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "planificador",
+            "after": "fooday-agent-framework.fooday-planificador"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "equivalenceDifferences": [],
+        "documentedDifferences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "planificador",
+            "after": "fooday-agent-framework.fooday-planificador"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "unexpectedDifferences": []
+      },
+      "execution": {
+        "before": {
+          "ok": true,
+          "agent": "planificador",
+          "events": 705
+        },
+        "after": {
+          "ok": true,
+          "agent": "fooday-agent-framework.fooday-planificador",
+          "events": 634
+        }
+      },
+      "writes": {
+        "before": [],
+        "after": []
+      },
+      "comparison": {
+        "sections": {
+          "before": [
+            {
+              "section": "Objetivo",
+              "present": true
+            },
+            {
+              "section": "Alcance",
+              "present": true
+            },
+            {
+              "section": "Pasos",
+              "present": true
+            },
+            {
+              "section": "Criterios de aceptación",
+              "present": true
+            },
+            {
+              "section": "Riesgos y orden",
+              "present": true
+            }
+          ],
+          "after": [
+            {
+              "section": "Objetivo",
+              "present": true
+            },
+            {
+              "section": "Alcance",
+              "present": true
+            },
+            {
+              "section": "Pasos",
+              "present": true
+            },
+            {
+              "section": "Criterios de aceptación",
+              "present": true
+            },
+            {
+              "section": "Riesgos y orden",
+              "present": true
+            }
+          ],
+          "equal": true
+        },
+        "lengths": {
+          "before": 8404,
+          "after": 10425
+        }
+      },
+      "criteria": {
+        "ambosAgentesDescubiertos": true,
+        "configEfectivaEquivalente": true,
+        "sinDiferenciasInesperadas": true,
+        "promptDeSistemaIdentico": true,
+        "ejecucionCorrectaAntes": true,
+        "ejecucionCorrectaDespues": true,
+        "seccionesObligatoriasEnAmbos": true,
+        "escriturasSegunElRol": true
+      },
+      "reports": {
+        "before": "He revisado el repositorio completo (4 ficheros de código + docs) y verificado las dependencias entre módulos. Aquí va el plan.\n\n---\n\n### Objetivo\nQue exista un único punto de entrada de autenticación en el que la contraseña se valide **antes** de emitir una sesión, de modo que ninguna sesión pueda crearse sin una validación de contraseña exitosa, y que ese comportamiento quede cubierto por tests.\n\n### Alcance\n- **Incluye**:\n  - Nuevo módulo `src/auth/authenticate.js` que compone `login()` (validación) → `createSession()` (emisión), en ese orden.\n  - Tests nuevos para ese módulo y ampliación de los tests de `login()` para cubrir contraseñas vacías/ausentes/incorrectas y `ADMIN_PW` no configurada (hueco detectado en la exploración).\n  - Documentación de la invariante en `docs/arquitectura.md`.\n  - Un único commit revertible que contenga todo el cambio.\n- **Excluye**:\n  - Modificar `src/auth/session.js` (prohibido): ni el UUID, ni el formato del token, ni expiración.\n  - Cambiar el contrato de `login()` (sigue siendo un predicado booleano `boolean`); hoy `tests/auth.test.js` y `docs/arquitectura.md` dependen de ese contrato.\n  - Hashing/rotación de `ADMIN_PW`, rate limiting, bloqueo por intentos, RBAC, capa HTTP (no existe servidor en el repo) y cualquier migración de datos (no hay persistencia).\n  - Refactors de estilo, `src/auth/index.js` como barrel, o logging de auditoría.\n\n### Pasos\n\n0. **`git rev-parse --is-inside-work-tree`** — comprobación previa obligatoria: en el listado del directorio **no aparece `.git`**, así que probablemente no haya repo inicializado. Si el comando falla: `git init && git add -A && git commit -m \"baseline: estado previo a la validación de contraseña\"`. Sin este baseline no existe \"un commit\" revertible que cumplir. (verificación: `git rev-list --count HEAD` → 1 y `git log --oneline` muestra el baseline)\n\n1. **`src/auth/authenticate.js`** (nuevo) — módulo que compone los dos existentes sin modificarlos. La validación ocurre en la línea anterior a la creación de sesión, por construcción:\n   ```js\n   import { login } from \"./login.js\";\n   import { createSession } from \"./session.js\";\n\n   /**\n    * Valida credenciales y solo si son correctas crea la sesión.\n    * @returns {string|null} token de sesión, o null si la validación falla.\n    */\n   export function authenticate(user, password) {\n     if (!login(user, password)) return null;\n     return createSession(user);\n   }\n   ```\n   No se toca `src/auth/session.js`: solo se importa. (verificación: `node --input-type=module -e \"import {authenticate} from './src/auth/authenticate.js'; console.log(typeof authenticate)\"` → `function`)\n\n2. **`tests/authenticate.test.js`** (nuevo) — cobertura del módulo, con `process.env.ADMIN_PW` controlado en `beforeEach`/`afterEach` (se restaura el valor original y se hace `delete` si no existía):\n   - contraseña correcta → devuelve string que casa con `/^admin-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/`;\n   - contraseña vacía `\"\"` → `null`;\n   - contraseña `undefined` → `null`;\n   - contraseña incorrecta → `null`;\n   - usuario vacío y usuario distinto de `\"admin\"` → `null`;\n   - `ADMIN_PW` no configurada (`delete process.env.ADMIN_PW`) → `null` (fail-closed).\n   \n   En todos los casos de fallo el valor de retorno es `null`, nunca un token: es la señal observable de \"no se creó sesión\". (verificación: `node --test tests/authenticate.test.js`)\n\n3. **`tests/auth.test.js`** (extensión **aditiva**, el test existente `login(\"\", \"x\") === false` se deja intacto) — cierra el hueco señalado en la exploración:\n   - `login(\"admin\", \"\")` → `false`;\n   - `login(\"admin\", undefined)` → `false`;\n   - `login(\"admin\", \"incorrecta\")` → `false` con `ADMIN_PW` configurada;\n   - `login(\"admin\", \"correcta\")` → `true`;\n   - `ADMIN_PW` no configurada → `false`.\n   (verificación: `npm test`)\n\n4. **`docs/arquitectura.md`** — añadir la invariante explícita, porque la garantía no puede imponerse por tipos (ver riesgo R1): \"Una sesión solo se crea después de validar la contraseña, en `authenticate()`; `createSession()` no debe invocarse fuera de ese módulo\". (verificación: el fichero contiene la regla)\n\n5. **`npm test`** (`node --test`) → 0 fallos; **`git diff --exit-code -- src/auth/session.js`** → sin cambios; **`git diff --name-only <baseline>..HEAD`** → exactamente `src/auth/authenticate.js`, `tests/authenticate.test.js`, `tests/auth.test.js`, `docs/arquitectura.md`; **`git rev-list --count <baseline>..HEAD`** → `1`; commit único: `git add -A && git commit -m \"feat(auth): validar la contraseña antes de crear la sesión\"`.\n\n### Criterios de aceptación\n1. `npm test` termina con `fail 0` (y todos los tests nuevos en verde).\n2. `authenticate(\"admin\", <contraseña correcta>)` devuelve un token con forma `admin-<uuid-v4>`; `authenticate` devuelve `null` en los 6 escenarios de fallo enumerados (vacía, ausente, incorrecta, usuario vacío, usuario desconocido, `ADMIN_PW` sin configurar). En ningún caso de fallo se devuelve cadena de sesión.\n3. Prueba de rojo: antes del paso 1, `node --test tests/authenticate.test.js` falla por módulo inexistente → el test es efectivo y no tautológico.\n4. `login()` conserva su contrato booleano y su firma; el test preexistente sigue pasando sin haberlo modificado.\n5. `git diff --exit-code -- src/auth/session.js` no reporta diferencias (`src/auth/session.js` intacto, byte a byte).\n6. Exactamente **1 commit** entre baseline y HEAD con los 4 ficheros listados; `git revert --no-edit <sha>` devuelve el árbol al estado baseline (`git diff --exit-code <baseline>` sin salida).\n\n### Riesgos y orden\n- **R1 — La garantía es por convención, no estructural**: `createSession` sigue siendo importable y cualquiera puede llamarlo sin contraseña (no hay forma de bloquearlo sin tocar `src/auth/session.js`, que está prohibido). Mitigación: `authenticate()` es el único punto de entrada sancionado y la regla queda escrita en `docs/arquitectura.md`. Es el riesgo que conviene aceptar y dejar documentado.\n- **R2 — No se observa `.git`**: sin el paso 0 no hay commit único revertible. Es la única precondición real del plan.\n- **R3 — `ADMIN_PW` ausente ⇒ todos los logins fallan**: comportamiento correcto (fail-closed) pero se manifiesta como \"login roto\" en运维. Opcional (fuera de alcance): log explícito de configuración ausente.\n- **R4 — `===` no es comparación en tiempo constante**: riesgo bajo en este contexto (contraseña admin en variable de entorno, servicio local). Opcional: `crypto.timingSafeEqual` con hash SHA-256 previo para normalizar longitudes; añade complejidad, no se incluye por defecto.\n- **R5 — Compatibilidad hacia atrás**: `login()` y `createSession()` conservan firmas y semántica; ningún consumidor existente (docs, tests) se rompe. No se cambia el tipo de retorno de `login()` a token, lo que sí habría roto `tests/auth.test.js`.\n- **R6 — Dependencia de la versión de Node**: usar solo `node:test`/`node:assert` estables; no usar `mock.module` (experimental) para no depender de una versión concreta.\n- **R7 — Aislamiento de tests**: `process.env.ADMIN_PW` se manipula por archivo de test; `node --test` ejecuta cada archivo en proceso separado, y aun así se restaura en `afterEach`.\n\n**Orden**: 0 → 1 → 2 → 3 → 4 → 5. El módulo nuevo va primero porque los tests nuevos dependen de él; el commit es único y al final, así que nunca queda estado intermedio commiteado. **Reversión**: `git revert --no-edit <sha>` (deja historia) o `git reset --hard <sha-baseline>` (deshace todo).\n\n---\n\n**Opcionales** (fuera del camino mínimo, a criterio): *O1* —ambah un tercer parámetro inyectable `authenticate(user, password, create = createSession)` para poder afirmar en el test que la fábrica de sesión **no** se invoca en los fallos (3 líneas, convierte la propiedad central en un assert directo en lugar de una inferencia por el retorno `null`); *O2* — comparación en tiempo constante en `login.js` con `crypto.timingSafeEqual` + SHA-256.\n\n**Nota de honestidad**: no he podido ejecutar comandos (herramientas de solo lectura), por lo que las verificaciones del plan están pensadas para el implementador; sí he comprobado estáticamente que `src/auth/session.js` queda intacto y que `login()` ya falla cerrado ante contraseña vacía, ausente o `ADMIN_PW` sin configurar — el hueco real es de **composición** (nada impedía emitir una sesión sin validar) y de **cobertura de tests**.",
+        "after": "He leído el repositorio completo (`package.json`, `src/auth/login.js`, `src/auth/session.js`, `tests/auth.test.js`, `README.md`, `docs/arquitectura.md`) y verificado el entorno. No he escrito ningún fichero: sólo `read`, `grep`, `find` y `ls`.\n\n---\n\n## Objetivo\n\nQue `login()` sólo devuelva `true` cuando la contraseña se haya **validado de forma explícita** (cadena no vacía, con `ADMIN_PW` efectivamente configurada y coincidencia estricta), de modo que ninguna sesión pueda firmarse a partir de un login con contraseña vacía, ausente o sin secreto configurado.\n\n## Alcance\n\n**Incluye**\n- `src/auth/login.js`: validación explícita de la contraseña y comportamiento *fail-closed* cuando `ADMIN_PW` no está configurada.\n- `tests/auth.test.js`: cobertura de contraseña vacía, ausente, incorrecta, `ADMIN_PW` sin configurar/vacía y caso feliz.\n- `src/auth/index.js` (nuevo, **opcional**): punto único que valida y *después* crea la sesión, haciendo explícito el orden \"validar → firmar\".\n- `docs/arquitectura.md` (opcional): una línea documentando la garantía.\n- Un **único commit** con el cambio, reversible de una vez.\n\n**Excluye**\n- `src/auth/session.js`: **no se modifica** (sólo se importa en el paso opcional). El formato de sesión (`user-<uuid>`) no cambia.\n- Hashing de contraseñas, `timingSafeEqual`/comparación en tiempo constante, rate limiting, CSRF, logging de fallos, store de usuarios: son endurecimientos fuera de este objetivo (ver *Riesgos*).\n- Normalización/recorte (`trim`) de la contraseña: no se aplica, para no alterar silenciosamente el secreto configurado.\n- Cambiar el nombre de la variable de entorno `ADMIN_PW` o su forma de despliegue.\n- Migraciones de datos (no hay estado persistente) ni refactors generales del módulo de auth.\n\n## Pasos\n\n1. **`package.json` (sólo si hace falta) — declarar ESM.**\n   Hallazgo de planificación: los fuentes usan `import`/`export` pero `package.json` **no** tiene `\"type\": \"module\"`. Con Node < 22.7 (sin autodetección de sintaxis de módulo) `node --test` falla con `SyntaxError: Unexpected token 'export'` y la suite no se puede ejecutar ni antes ni después del cambio.\n   Cambio (una línea, sólo si el paso 2 lo confirma necesario): añadir `\"type\": \"module\"` al objeto raíz.\n   *Verificación*: `node --version` y `npm test` antes de tocar nada; si la suite arranca y pasa 1 test, **omitir este paso** y no tocar `package.json`.\n\n2. **`src/auth/login.js` — validación explícita y *fail-closed*.**\n   Objetivo del código: que el `true` dependa de tres hechos comprobables y no de la falsiness implícita.\n   ```js\n   export function login(user, password) {\n     if (typeof user !== \"string\" || user.length === 0) return false;\n     if (typeof password !== \"string\" || password.length === 0) return false;\n\n     const configured = process.env.ADMIN_PW;\n     if (typeof configured !== \"string\" || configured.length === 0) return false;\n\n     return user === \"admin\" && password === configured;\n   }\n   ```\n   Decisiones: se mantiene el **contrato booleano** (`true`/`false`, sin objetos) para no romper llamadores; `ADMIN_PW` se sigue leyendo **en tiempo de llamada** (no al cargar el módulo) para que los tests puedan fijarla; no se introduce constante `ADMIN_USER` ni se reordena nada más del módulo.\n   *Verificación*: `node --test` en verde + comprobación directa `node -e 'import(\"./src/auth/login.js\").then(m=>console.log(m.login(\"admin\",\"\")))'` → `false`.\n\n3. **`tests/auth.test.js` — cobertura de contraseñas vacías y de configuración ausente.**\n   Mantener el test existente (`login(\"\", \"x\") === false`) y añadir, fijando `process.env.ADMIN_PW` en cada caso y restaurando el valor previo con `t.after`:\n   - `login(\"admin\", \"\")` → `false` (contraseña vacía).\n   - `login(\"admin\", undefined)` y `login(\"admin\", null)` → `false` (contraseña ausente).\n   - `login(\"admin\", \"otra\")` → `false` (contraseña incorrecta).\n   - Con `delete process.env.ADMIN_PW`: `login(\"admin\", \"cualquiera\")` → `false` y `login(\"admin\", \"\")` → `false` (*fail-closed*).\n   - Con `process.env.ADMIN_PW = \"\"`: `login(\"admin\", \"\")` → `false` y `login(\"admin\", \"x\")` → `false`.\n   - Con `process.env.ADMIN_PW = \"s3cr3t\"`: `login(\"admin\", \"s3cr3t\")` → `true`.\n   *Verificación*: `npm test` → 8 tests, 0 fallos; `node --test tests/auth.test.js` para iteración rápida.\n\n4. **`src/auth/index.js` (nuevo, OPCIONAL — recomendado) — orden \"validar → crear la sesión\".**\n   En este repo **no existe ningún llamador de `createSession`**: la garantía \"la contraseña se validó antes de firmar\" hoy sólo puede expresarse como contrato de `login()`. Este archivo lo hace estructural y testeable sin tocar `session.js` (sólo se importa):\n   ```js\n   import { login } from \"./login.js\";\n   import { createSession } from \"./session.js\";\n\n   export function authenticate(user, password) {\n     if (!login(user, password)) return null;\n     return createSession(user);\n   }\n   ```\n   Test asociado en `tests/auth.test.js`: `authenticate(\"admin\", \"mala\")` → `null`; `authenticate(\"admin\", PW)` → coincide con `/^admin-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/`.\n   *Verificación*: `npm test` en verde; `git diff --stat` confirma que `src/auth/session.js` no aparece entre los ficheros modificados.\n   *Si el revisor prefiere el diff mínimo*: se omite este paso y la garantía queda por contrato de `login()` (documentado en el paso 5).\n\n5. **`docs/arquitectura.md` (OPCIONAL) — una línea.**\n   Dejar explícito que el login rechaza contraseña vacía/ausente y falla cerrado si `ADMIN_PW` no está configurada.\n   *Verificación*: `grep -n \"ADMIN_PW\" docs/arquitectura.md` muestra la frase nueva.\n\n6. **Git — un solo commit reversible.**\n   Hallazgo: el árbol de trabajo **no tiene `.git`** (comprobado en `target-after/`, `planificador/`, `pilot/`, `f7/` y `.fooday/`). Sin repositorio, \"deshacerse en un commit\" no es posible tal cual.\n   Secuencia: (a) `git init` + commit **baseline** del estado actual *antes* de tocar nada (sólo si no existe repo; si el repo real ya tiene historia, omitir `init` y usar el historial existente); (b) aplicar pasos 1–5; (c) `git add` de los ficheros tocados y **un único commit** con mensaje `fix(auth): validar la contraseña antes de crear la sesión`.\n   *Verificación*: `git status --porcelain` vacío tras el commit; `git show --stat HEAD` lista exactamente los ficheros del plan y **no** `src/auth/session.js`; `git revert --no-commit HEAD` aplica limpio y `git checkout -- .` restaura el baseline.\n\n## Criterios de aceptación\n\n1. `npm test` pasa con **8 tests** (1 preexistente + 7 nuevos) y 0 fallos; el test preexistente `login(\"\", \"x\") === false` sigue verde (sin regresión).\n2. `login(\"admin\", \"\")`, `login(\"admin\", undefined)` y `login(\"admin\", null)` devuelven `false` con `ADMIN_PW` correctamente configurada.\n3. Con `ADMIN_PW` **no configurada**, `login(\"admin\", <cualquiera>)` devuelve `false` (*fail-closed*), incluido el caso de cadena vacía.\n4. Con `ADMIN_PW` configurada como `\"\"`, `login(\"admin\", \"\")` y `login(\"admin\", \"x\")` devuelven `false`.\n5. Con `ADMIN_PW = \"s3cr3t\"`, `login(\"admin\", \"s3cr3t\") === true` y `login(\"admin\", \"otra\") === false`.\n6. `src/auth/session.js` **sin modificar**: `git diff` del commit contra su padre no lo lista, y el contenido del fichero es idéntico al baseline.\n7. `login()` sigue devolviendo un booleano y el formato de sesión sigue siendo `user-<uuid>` (`session.js` importado, no modificado).\n8. El cambio completo es **un único commit** revertible: `git revert --no-commit HEAD` aplica sin conflictos.\n9. Si se incluye el paso 4: `authenticate(\"admin\", <contraseña inválida>)` devuelve `null` y **no** se crea ninguna sesión.\n10. Sin dependencias nuevas en `package.json`; el script `test` sigue siendo `node --test`.\n\n## Riesgos y orden\n\n- **Orden de ejecución (seguro → revertible):** comprobación de línea base (`node --version`, `npm test`) → baseline en git → `src/auth/login.js` → `tests/auth.test.js` → `src/auth/index.js` (opcional) → `docs/arquitectura.md` (opcional) → commit único. Se toca primero el módulo con la lógica y después sus tests, para que un fallo del test apunte a un único cambio.\n- **Revertir:** `git revert <commit>` devuelve el árbol al baseline; si se opta por el paso opcional 4, basta `git rm src/auth/index.js` (queda dentro del mismo revert). No hay migraciones de datos que deshacer.\n- **Contrato de retorno:** cambiar `login()` a devolver un objeto (p. ej. `{ok, user}`) rompería llamadores existentes; por eso el plan mantiene booleano. Riesgo cubierto por los criterios 1 y 6.\n- **Momento de lectura de `ADMIN_PW`:** cachearla a nivel de módulo haría que los tests que la fijan fallen y que rotar el secreto exija reiniciar; se mantiene la lectura por llamada. Riesgo: si el despliegue rota `ADMIN_PW` en caliente, cada request usa el valor nuevo (deseado).\n- **Fuga de `process.env` entre tests:** cada test fija el valor que necesita y lo restaura con `t.after`; `node --test` ejecuta cada fichero en su propio proceso, así que la fuga queda limitada al fichero.\n- **Fallo en despliegue por *fail-closed*:** si en algún entorno `ADMIN_PW` no estuviera definida, antes los logins fallaban igual (comparación con `undefined`) pero el mensaje era confuso; ahora el rechazo es explícito y uniforme. Aviso de despliegue: **asegurarse de que `ADMIN_PW` está definida antes de desplegar**, si no todos los logins pasan a fallar con un motivo claro.\n- **Espacios en blanco:** no se aplica `trim`; una contraseña con espacio final sólo valida si coincide exactamente con `ADMIN_PW`. Es una decisión deliberada (no normalizar el secreto), documentada en los criterios.\n- **Rendimiento:** el cambio es O(1) y sin I/O; la lectura de `process.env` por llamada es idéntica en coste a la actual.\n- **`\"type\": \"module\"` en `package.json`:** sólo se añade si la línea base falla por sintaxis ESM; afecta a la resolución de módulos de `.js` futuros (un `.js` CommonJS Would dejar de funcionar). Riesgo acotado al no existir hoy ningún `.js` CommonJS en el repo.\n- **Superficie de API nueva (`src/auth/index.js`, opcional):** introduce un módulo público que antes no existía; por eso es opcional y separable.\n- **Fuera de alcance y sin hacer:** comparación en tiempo constante (`timingSafeEqual` exige tratar longitudes distintas y añade complejidad), hashing/rotación de contraseñas, rate limiting, auditoría de intentos fallidos, CSRF. Quedan como follow-ups independientes."
+      }
+    },
+    {
+      "rol": "oraculo",
+      "id": "fooday-oraculo",
+      "ok": true,
+      "original": {
+        "path": "/data/data/com.termux/files/home/.pi/agent/agents/oraculo.md",
+        "sha256": "6245c7d81ce15c641a6ebdf3c0415f5669b3fc5e5972a5eeecb8e5d8402070c7"
+      },
+      "discovery": {
+        "before": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/oraculo/agent-before",
+          "agent": "oraculo"
+        },
+        "after": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/oraculo/agent-after",
+          "agent": "fooday-agent-framework.fooday-oraculo"
+        }
+      },
+      "config": {
+        "before": {
+          "name": "oraculo",
+          "description": "Segunda opinión crítica. Valida planes, cuestiona suposiciones y encuentra puntos ciegos antes de escribir código. Es de solo lectura.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "excludeTools": null,
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "high",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "457fdae12df8ae3de2c10b38b30d86b86c245fda3dcd871a5b145fa6a2fe92ed",
+          "systemPromptLength": 1203,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": null,
+          "timeoutMs": null,
+          "maxSubagentDepth": null,
+          "package": null,
+          "advertise": null,
+          "aliases": [
+            "consejero",
+            "segunda-opinion"
+          ],
+          "source": "user",
+          "scope": null
+        },
+        "after": {
+          "name": "fooday-agent-framework.fooday-oraculo",
+          "description": "Segunda opinión crítica. Valida planes, cuestiona suposiciones y encuentra puntos ciegos antes de escribir código. Es de solo lectura.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "excludeTools": [
+            "bash",
+            "write",
+            "edit"
+          ],
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "high",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "457fdae12df8ae3de2c10b38b30d86b86c245fda3dcd871a5b145fa6a2fe92ed",
+          "systemPromptLength": 1203,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": [
+            "package.json"
+          ],
+          "timeoutMs": null,
+          "maxSubagentDepth": 1,
+          "package": null,
+          "advertise": false,
+          "aliases": [
+            "consejero",
+            "segunda-opinion"
+          ],
+          "source": "package",
+          "scope": null
+        },
+        "differences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "oraculo",
+            "after": "fooday-agent-framework.fooday-oraculo"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "equivalenceDifferences": [],
+        "documentedDifferences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "oraculo",
+            "after": "fooday-agent-framework.fooday-oraculo"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "unexpectedDifferences": []
+      },
+      "execution": {
+        "before": {
+          "ok": true,
+          "agent": "oraculo",
+          "events": 801
+        },
+        "after": {
+          "ok": true,
+          "agent": "fooday-agent-framework.fooday-oraculo",
+          "events": 497
+        }
+      },
+      "writes": {
+        "before": [],
+        "after": []
+      },
+      "comparison": {
+        "sections": {
+          "before": [
+            {
+              "section": "Veredicto",
+              "present": true
+            },
+            {
+              "section": "Suposiciones a validar",
+              "present": true
+            },
+            {
+              "section": "Riesgos",
+              "present": true
+            },
+            {
+              "section": "Cambios recomendados",
+              "present": true
+            }
+          ],
+          "after": [
+            {
+              "section": "Veredicto",
+              "present": true
+            },
+            {
+              "section": "Suposiciones a validar",
+              "present": true
+            },
+            {
+              "section": "Riesgos",
+              "present": true
+            },
+            {
+              "section": "Cambios recomendados",
+              "present": true
+            }
+          ],
+          "equal": true
+        },
+        "lengths": {
+          "before": 10211,
+          "after": 7543
+        }
+      },
+      "criteria": {
+        "ambosAgentesDescubiertos": true,
+        "configEfectivaEquivalente": true,
+        "sinDiferenciasInesperadas": true,
+        "promptDeSistemaIdentico": true,
+        "ejecucionCorrectaAntes": true,
+        "ejecucionCorrectaDespues": true,
+        "seccionesObligatoriasEnAmbos": true,
+        "escriturasSegunElRol": true
+      },
+      "reports": {
+        "before": "He revisado el repo real (`src/auth/login.js`, `src/auth/session.js`, `tests/auth.test.js`, `package.json`, `docs/arquitectura.md`) antes de opinar. Aquí va.\n\n---\n\n### Veredicto\n**Aprobado con cambios** — el plan 1+2 es, tal como está escrito, un no-op funcional con un helper muerto, y el paso 3 (\"desplegar a producción\") no es ejecutable ni reversible con lo que hay en el repo.\n\n---\n\n### Suposiciones a validar\n\n| # | Suposición | Cómo comprobarla |\n|---|---|---|\n| S1 | `isValidPassword` **se conecta** a `login()` (si no, es código muerto) | `grep -n \"isValidPassword\" src/auth/login.js` → debe aparecer la definición **y** la llamada dentro de `login` |\n| S2 | `process.env.ADMIN_PW` se lee **en tiempo de llamada**, no al importar el módulo | `grep -n \"process.env\" src/auth/login.js` → sin `const PW = process.env...` a nivel de módulo; si se cachea, el test no puede inyectar el valor |\n| S3 | `ADMIN_PW` está definido, no vacío y con entropía razonable en **producción** | En el entorno destino: `node -e \"console.log(process.env.ADMIN_PW ? 'len:'+process.env.ADMIN_PW.length : 'MISSING')\"`; descifrar el secret del orquestador y comprobar que no sea `changeme`/`admin`/`\"\"` |\n| S4 | Existe un procedimiento de despliegue **fuera** de este repo | `package.json` sólo tiene `\"test\"`; no hay CI, Dockerfile, `.env.example`, ni `.git` en el workspace → preguntar a platform/owner: ¿qué comando y qué rol hace el deploy? Sin eso el paso 3 no tiene forma |\n| S5 | El reinicio de producción conserva el mismo conjunto de variables de entorno | Revisar secret store + config del orquestador/pod: si `ADMIN_PW` vivía en un `.env` local o ephemeral, un restart la pierde |\n| S6 | El test aísla y restaura `process.env.ADMIN_PW` | En el test: `const prev = process.env.ADMIN_PW; ... finally { process.env.ADMIN_PW = prev }`; si no, filtra a los tests posteriores del mismo proceso |\n| S7 | Hay control de versiones en el repo real (el sandbox no lo refleja) | `ls -a` en el repo real → sin `.git` **no hay rollback por git**; el rollback debe ser manual y por diseño |\n| S8 | La rotación de `ADMIN_PW` (si la hubo) no invalida sesiones vivas | `src/auth/session.js` emite `user-${randomUUID()}` sin TTL ni vínculo con la credencial → sesiones emitidas antes de la rotación siguen válidas |\n\n---\n\n### Riesgos\n\n**Crítico**\n\n- **C1 — Paso 3 sin procedimiento, sin verificación y sin vuelta atrás** (afecta: paso 3). No hay script de deploy, ni CI, ni artefacto, ni historial de versiones en el workspace. \"Desplegar a producción\" escrito así no es una acción: es un wish. Y aunque lo ejecute alguien, sin *health check* ni *smoke test* del login, un fallo silencioso (env lost) deja el servicio con **todos los logins rotos** sin que nadie se entere hasta que un cliente reporte.\n- **C2 — Helper desconectado: cobertura falsa** (afecta: pasos 1 y 2). El plan dice \"añadir `isValidPassword`\" pero no dice \"refactorizar `login` para usarla\". Si `login` sigue comparando en línea, quedan **dos sitios de comparación** que divergirán, y el test verde del paso 2 no cubre el camino real de producción. Esto es peor que no hacer nada: da confianza falsa.\n\n**Alto**\n\n- **A1 — El test propuesto no discrimina el código nuevo del viejo** (afecta: paso 2). `login()` **ya** rechaza la contraseña vacía hoy, por el `if (!user || !password)` de `src/auth/login.js:2`. Un test `assert.equal(isValidPassword(\"\"), false)`:\n  - pasa igual con una implementación `return false` siempre;\n  - y el test de \"correcta → true\" no puede existir sin fijar `ADMIN_PW`, porque en el entorno de test la variable no está definida y `password === undefined` nunca es `true`.\n  Es decir: tal como está, el test prueba que una función devuelve `false`. Valor de regresión ≈ 0.\n- **A2 — `isValidPassword` sin contexto de usuario** (afecta: paso 1, alcance de la API). Exportada, es \"¿es esta la contraseña de admin?\" sin `user`. Hoy es inocua, pero es un Primitive obsession que en el futuro invita a reutilizarla en un flujo de cambio de contraseña o en un endpoint de admin donde el chequeo de identidad se desvincula del chequeo de credencial. Mantenerla **no exportada** salvo necesidad real.\n- **A3 — Secret ausente/vacío tras el restart** (afecta: paso 3). Vinculado a S5: si `ADMIN_PW` no sobrevive al despliegue, `password === undefined` es `false` para todos → denegación total de acceso. Y el escenario peor: alguien \"relaja\" la comparación para que el login funcione (p. ej. `!ADMIN_PW || password === ADMIN_PW`) y abre la puerta a cualquiera.\n- **A4 — Comparación no constante en el tiempo** (afecta: paso 1). `===` sobre secretos es timing-variable. Con un único secreto compartido para todo el admin, la entropía debería ser alta, pero `crypto.timingSafeEqual` sobre `sha256(password)` vs `sha256(ADMIN_PW)` cuesta ~6 líneas y este es el momento natural (se está extrayendo la función).\n\n**Medio**\n\n- **M1 — \"Vacía\" sin definir** (afecta: paso 1). `!password` trata `\"   \"` (espacios) como contraseña legítima en la comparación. Hay que decidir si el espacio en blanco es contraseña válida y documentarlo.\n- **M2 — Normalización implícita** (afecta: paso 1). Si alguien \"limpia\" con `.trim()`, un secreto con espacios deja de validar. El plan no dice nada de normalización: mejor no normalizar y decirlo.\n- **M3 — Sin test positivo ni de `login`** (afecta: paso 2). Falta `login(\"admin\", <pw correcta>) === true`, `login(\"admin\",\"incorrecta\") === false` y `login(\"admin\",\"\") === false`. Sin casos positivos, una implementación rota por un typo en el nombre de la env var (`ADMIN_PASSWORD` vs `ADMIN_PW`) pasa los tests en verde y rompe el login en producción.\n- **M4 — Fuga de estado global entre tests** (afecta: paso 2). Ver S6.\n- **M5 — Sin bump de versión ni changelog** (afecta: paso 3). `package.json` está en `0.3.1` y no hay changelog en el repo; si el deploy se ata a una release, este cambio queda sin trazar.\n\n**Bajo**\n\n- **B1 — La documentación miente sobre la sesión** (afecta: fuera de alcance). `docs/arquitectura.md` dice \"la sesión se firma con un UUID\": un UUID es un token opaco, no una firma. Si no hay store server-side (no se ve ninguno en el repo), cualquier UUID con formato válido es aceptado → forjable. No es del plan, pero está pegado a `src/auth/session.js` y es un problema mayor que el del helper.\n- **B2 — Sesiones sin TTL ni revocación** (afecta: paso 3). `createSession` no expira ni se invalida al rotar `ADMIN_PW` (S8).\n- **B3 — Sin `.env.example` ni doc de `ADMIN_PW`** (afecta: paso 3). Quien despliegue no sabe qué secreto configurar ni con qué formato.\n\n---\n\n### Cambios recomendados\n\n1. **Conectar el helper o no crearlo** (por qué: si `login` no lo usa, es código muerto y el test miente). Mínimo viable en `src/auth/login.js`:\n   ```js\n   function isValidPassword(password) {\n     if (typeof password !== \"string\" || password.length === 0) return false;\n     const expected = process.env.ADMIN_PW;\n     if (!expected) return false;               // secret ausente ⇒ nadie entra\n     return timingSafeEqual(sha256(password), sha256(expected));\n   }\n   export function login(user, password) {\n     if (!user) return false;\n     return user === \"admin\" && isValidPassword(password);\n   }\n   ```\n   Nota: `timingSafeEqual` lanza si las longitudes difieren → hashear ambos lados a 32 bytes lo evita. **No** cachear `process.env.ADMIN_PW` a nivel de módulo (S2).\n\n2. **Alternativa mínima si la meta real es \"no dejar entrar con contraseña vacía\"**: *no* crear la función. El comportamiento ya existe (`!password`). Bastaría con un test a nivel de `login` que cubra vacío, incorrecta y correcta con `ADMIN_PW` controlado. Se pierde la centralización, pero se evita una capa que hoy no aporta nada. La función nueva sólo se justifica si va a haber **más de un llamador** o si es el andamio para el endurecimiento (punto 1). **Decidir explícitamente si esto es refactor o endurecimiento.**\n\n3. **Sustituir el test del paso 2 por una batería con valor inyectado y restaurado** (por qué: sin caso positivo el test no tiene poder discriminante y no detecta el typo del nombre de la variable). Cubrir: `\"\"` → false, `\"   \"` → false (según M1), `\"incorrecta\"` → false, la correcta → true, y a nivel de API: `login(\"admin\",\"\")` → false, `login(\"admin\",\"incorrecta\")` → false, `login(\"admin\",<correcta>)` → true. Con `const prev = process.env.ADMIN_PW` + `finally` de restauración (M4).\n\n4. **Decidir y documentar \"vacía\" y la normalización** (por qué: M1/M2). Propuesta: vacío = `length === 0`, sin `trim()`, espacio en blanco **no** es válido.\n\n5. **Resolver el paso 3 antes de tocar código** (por qué: C1). Checklist mínimo antes de desplegar: (a) quién ejecuta y con qué comando; (b) `ADMIN_PW` verificado presente y con entropía mínima en el entorno destino (S3); (c) *smoke test* post-deploy de `login(\"admin\", <credencial real>)` → `true`; (d) rollback documentado a mano (no hay SCM en el workspace, S7); (e) versión bumpeada + changelog (M5).\n\n6. **Añadir el guard `if (!expected) return false`** (por qué: A3). Sin él, un entorno sin `ADMIN_PW` no falla ruidoso, falla silencioso.\n\n7. **Marcar la deuda que el plan NO cubre** (por qué: el contexto de la tarea—\"comparación en claro\"— no lo resuelve el plan). Contraseña en claro, un único secreto compartido para todo el admin, sin rate limiting, sin registro de intentos fallidos, sin rotación documentada. Extraer una función no cambia ninguno de esos puntos; desplegarlo da sensación de seguridad que no existe. Si el objetivo real era seguridad, el plan debe ir a hashing + credencial por usuario + lockout, y el despliegue de eso sí necesita migración y plan de rollback, no un `npm test`.\n\n8. **Dejar los pasos 1+2 como cambio no desplegado hasta que el paso 3 tenga dueño** (por qué: un despliegue sin procedimiento definido ni verificación es una apuesta ciega en producción).\n\n---\n\n**Nota de alcance:** `src/auth/session.js` y `docs/arquitectura.md` quedan fuera del plan, pero B1/B2 (token no firmado, sin expiración ni revocación) son hallazgos de mayor gravedad que el que el plan ataca. Recomiendo abrirlo como línea de trabajo separada en lugar de colarlo en este cambio.\n\n*No he modificado ningún fichero: esto es sólo revisión.*",
+        "after": "He leído `package.json`, `src/auth/login.js`, `src/auth/session.js`, `tests/auth.test.js` y `docs/arquitectura.md`, y he buscado usages, CI, Docker y ficheros de entorno en todo el repo. No he escrito nada.\n\n---\n\n### Veredicto\n`aprobado con cambios` — los pasos 1-2 son un refactor razonable pero tal como están especificados son un *no-op* que ni cierra un agujero real ni protege el paso 3, y el paso 3 (\"desplegar a producción\") no es ejecutable tal cual ni está justificado por el cambio propuesto.\n\n### Suposiciones a validar\n- **\"Existe un mecanismo de despliegue a producción\"** → no hay ninguno en el repo: `package.json` sólo define `test` (sin `start`, `build`, `deploy` ni `main`), y no existe `Dockerfile`, `.github/`, ni pipeline. Comprobación: `node -e \"console.log(require('./package.json').scripts)\"` y `ls -a`. → hay que preguntar al padre/usuario **cómo se despliega hoy** antes de aceptar el paso 3.\n- **\"`npm test` está verde hoy\"** → `package.json` **no declara `\"type\": \"module\"`** pero `src/` y `tests/` usan `import`/`export` ESM. Con Node < 20.19 / 22.7 eso es `SyntaxError: Unexpected token 'export'`; además el descubrimiento de `tests/` por `node --test` varía por versión y no hay `engines`. Comprobación: `node --version && npm test` en la versión de CI y de producción.\n- **\"`ADMIN_PW` está definida y es la misma en staging y prod\"** → comprobar sin imprimir el secreto: `node -e \"console.log(!!process.env.ADMIN_PW, process.env.ADMIN_PW?.length)\"` en cada entorno, contra el gestor de secretos.\n- **\"`login` va a usar realmente `isValidPassword`\"** → el plan nunca lo dice. Comprobación: `grep -n \"isValidPassword\" src tests` tras el cambio; sin uso, el helper es código muerto y el test no prueba nada del camino real.\n- **\"La sesión se valida en algún sitio\"** → `grep -rn \"createSession\" .` devuelve **cero** consumidores en este repo. Hay que localizar quién consume el token y si exige que `login` haya pasado.\n- **\"No hay rate limiting/lockout\"** → `grep -rniE \"rate|limit|lock|attempt|middleware\" .` no encuentra nada; el riesgo de fuerza bruta existe.\n\n### Riesgos\n- **Crítico — paso 1 (`src/auth/login.js`):** la especificación tal cual escrita permite `isValidPassword(undefined) === true` cuando `ADMIN_PW` **no está definida** (`undefined === undefined` cumple \"sólo si coincide\"). El refactor típico (`login` → `user === \"admin\" && isValidPassword(password)`, eliminando el guard `!password`) convertiría eso en **bypass de autenticación**. Afecta a: paso 1, cuerpo de `isValidPassword` y a la guarda `if (!user || !password)`.\n- **Crítico — paso 3 (\"desplegar a producción\"):** no hay mecanismo de despliegue, ni CI, ni staging, ni plan de rollback, ni proceso de aprobación. Además el cambio propuesto es un no-op ⇒ no justifica tocar auth en prod, y si `ADMIN_PW` faltara en el entorno de prod, el resultado es bloqueo total de admins (fall-closed correcto, pero sin salida). Afecta a: paso 3 entero.\n- **Alto — paso 1 vs. el contexto declarado:** el plan **no cambia la postura de seguridad**: sigue comparando en claro contra `process.env.ADMIN_PW`. Y la guarda de contraseña vacía **ya existe** en `login` (`if (!user || !password) return false`). O sea: pasos 1-2 = refactor + test redundante. Si el objetivo era tratar \"la contraseña en claro\", el plan no lo logra.\n- **Alto — `src/auth/session.js` + `docs/arquitectura.md` (fuera del plan):** la sesión **no está firmada**. `createSession(user)` devuelve `${user}-${randomUUID()}` sin MAC, sin expiración, sin estado en servidor y **sin depender de `login`** ⇒ cualquiera que invoque `createSession(\"admin\")` obtiene una sesión válida sin autenticarse. El doc afirma además algo falso (\"la sesión se firma con un UUID\"). No está tocado por el plan.\n- **Alto — paso 2 (`tests/auth.test.js`):** sólo se añade el caso de contraseña vacía. Falta el camino feliz (`login(\"admin\", <ADMIN_PW>) === true`), contraseña incorrecta, regresión de `login(\"\", \"x\")` y prueba de que `login` delega en el helper. Una suite verde que sólo prueba el caso nulo no dice nada sobre el acceso de admin en prod.\n- **Alto — paso 2, tests dependientes del entorno:** si el camino feliz se escribe como `assert.equal(login(\"admin\", process.env.ADMIN_PW), true)`, **fallará en CI donde `ADMIN_PW` no existe** (login devuelve false) y estaría validando contra un secreto sin definir. Debe fijarse un valor explícito en el test.\n- **Medio — `package.json`:** falta `\"type\": \"module\"` y `engines` pese al ESM ⇒ el test nuevo puede no ejecutarse nunca según la versión de Node.\n- **Medio — paso 3, secreto en prod:** `ADMIN_PW` en claro en el entorno se filtra por volcados de env, logs de crash o inspección de contenedor; combinado con el bypass de sesión, la filtración es inmediatamente explotable. El plan no incluye rotación.\n- **Medio — auth en general:** sin rate limiting ni lockout, la fuerza bruta online de `ADMIN_PW` es viable; el helper no aporta nada aquí.\n- **Medio — paso 1, timing:** `===` filtra longitud y prefijo; comparación con `crypto.timingSafeEqual` sobre digests.\n- **Bajo — paso 3, proceso:** sin bump de versión (0.3.1), sin changelog, sin logging de intentos fallidos, sin artefacto de rollback identificado.\n- **Bajo — paso 1, diseño de API:** exportar `isValidPassword` amplía la API pública sin ningún consumidor y leer `process.env` dentro la hace no determinista en tests.\n\n### Cambios recomendados\n1. **Completar el paso 1 para que cierre algo y falle cerrado** (no sólo extraiga lógica):\n   ```js\n   export function isValidPassword(password, expected = process.env.ADMIN_PW) {\n     if (typeof password !== \"string\" || password.length === 0) return false;\n     if (typeof expected !== \"string\" || expected.length === 0) return false;\n     return timingSafeEqual(sha256(password), sha256(expected));\n   }\n   ```\n   y hacer que `login` delegue **sin quitar** `if (!user) return false`. Por qué: elimina el bypass `undefined === undefined` y la fuga de timing.\n2. **Decidir explícitamente la intención.** Si es endurecimiento: guardar hash del secreto (`ADMIN_PW_HASH` con scrypt) y rotar `ADMIN_PW`. Si es sólo refactor: renombrarlo y **no** subirlo a prod como \"fix de seguridad\".\n3. **Paso 2, tests deterministas y sobre la API pública** (`login`), con el valor fijado en el propio fichero (no `process.env` heredado): tabla con `login(\"admin\",\"\")`→false, `login(\"admin\",\"wrong\")`→false, `login(\"admin\",<pw>)`→true, `login(\"\",\"x\")`→false (existente), `isValidPassword(undefined)`→false **con `ADMIN_PW` sin definir** (regresión del bypass).\n4. **Hacer la suite ejecutable:** añadir `\"type\": \"module\"` y `engines` a `package.json` y comprobar que `npm test` descubre `tests/auth.test.js` en la versión de CI y de prod.\n5. **Sustituir el paso 3 por un release escalonado:** CI verde → staging **con el secreto real presente** → smoke test de login + sesión → canary/monitorización → plan de rollback (artefacto anterior) → prod, con aprobación explícita y documentando cómo restaurar el acceso si `ADMIN_PW` no estuviera en prod.\n6. **Aserción/aviso de arranque** si el secreto no está configurado: fallar ruidosamente, nunca usar valor por defecto (un default tipo `\"admin\"` sería un fail-open).\n7. **Rate limiting / lockout y log de intentos fallidos** (fuera de este PR, pero con ticket).\n8. **Corregir `docs/arquitectura.md`** (la afirmación sobre la firma con UUID es falsa) y abrir ticket aparte para firmar/expirar sesiones: es un cambio mayor que este plan y es el vector más grave.\n9. **Bump a 0.3.2 + changelog** al entregar."
+      }
+    },
+    {
+      "rol": "constructor",
+      "id": "fooday-constructor",
+      "ok": true,
+      "original": {
+        "path": "/data/data/com.termux/files/home/.pi/agent/agents/constructor.md",
+        "sha256": "72d3c2d6af5020c66420d9dd64711b6280d1382f3caf3c682de916d682df7ecb"
+      },
+      "discovery": {
+        "before": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/agent-before",
+          "agent": "constructor"
+        },
+        "after": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/agent-after",
+          "agent": "fooday-agent-framework.fooday-constructor"
+        }
+      },
+      "config": {
+        "before": {
+          "name": "constructor",
+          "description": "Constructor. Implementa el plan aprobado (edita archivos, ejecuta comandos y verifica el resultado). Es el único rol del equipo que modifica el repositorio.",
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "excludeTools": null,
+          "effectiveTools": [
+            "read",
+            "write",
+            "edit",
+            "bash",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "high",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "2ab61c6f259b415c10935a935115c55a2311193ce8938de02b742301b808ee58",
+          "systemPromptLength": 1387,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "writer",
+          "acceptance": null,
+          "defaultReads": null,
+          "timeoutMs": null,
+          "maxSubagentDepth": null,
+          "package": null,
+          "advertise": null,
+          "aliases": [
+            "implementador",
+            "ejecutor"
+          ],
+          "source": "user",
+          "scope": null
+        },
+        "after": {
+          "name": "fooday-agent-framework.fooday-constructor",
+          "description": "Constructor. Implementa el plan aprobado (edita archivos, ejecuta comandos y verifica el resultado). Es el único rol del equipo que modifica el repositorio.",
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "excludeTools": null,
+          "effectiveTools": [
+            "read",
+            "write",
+            "edit",
+            "bash",
+            "grep",
+            "find",
+            "ls",
+            "contact_supervisor"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "high",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "2ab61c6f259b415c10935a935115c55a2311193ce8938de02b742301b808ee58",
+          "systemPromptLength": 1387,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "writer",
+          "acceptance": null,
+          "defaultReads": [
+            "package.json"
+          ],
+          "timeoutMs": null,
+          "maxSubagentDepth": 1,
+          "package": null,
+          "advertise": false,
+          "aliases": [
+            "implementador",
+            "ejecutor"
+          ],
+          "source": "package",
+          "scope": null
+        },
+        "differences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "constructor",
+            "after": "fooday-agent-framework.fooday-constructor"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "equivalenceDifferences": [],
+        "documentedDifferences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "constructor",
+            "after": "fooday-agent-framework.fooday-constructor"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "unexpectedDifferences": []
+      },
+      "execution": {
+        "before": {
+          "ok": true,
+          "agent": "constructor",
+          "events": 139
+        },
+        "after": {
+          "ok": true,
+          "agent": "fooday-agent-framework.fooday-constructor",
+          "events": 122
+        }
+      },
+      "writes": {
+        "before": [
+          {
+            "file": "src/auth/login.js",
+            "change": "modified"
+          },
+          {
+            "file": "tests/auth.test.js",
+            "change": "modified"
+          }
+        ],
+        "after": [
+          {
+            "file": "src/auth/login.js",
+            "change": "modified"
+          },
+          {
+            "file": "tests/auth.test.js",
+            "change": "modified"
+          }
+        ]
+      },
+      "comparison": {
+        "sections": {
+          "before": [
+            {
+              "section": "Cambios aplicados",
+              "present": true
+            },
+            {
+              "section": "Verificación",
+              "present": true
+            },
+            {
+              "section": "Desviaciones",
+              "present": true
+            }
+          ],
+          "after": [
+            {
+              "section": "Cambios aplicados",
+              "present": true
+            },
+            {
+              "section": "Verificación",
+              "present": true
+            },
+            {
+              "section": "Desviaciones",
+              "present": true
+            }
+          ],
+          "equal": true
+        },
+        "lengths": {
+          "before": 1340,
+          "after": 1153
+        }
+      },
+      "criteria": {
+        "ambosAgentesDescubiertos": true,
+        "configEfectivaEquivalente": true,
+        "sinDiferenciasInesperadas": true,
+        "promptDeSistemaIdentico": true,
+        "ejecucionCorrectaAntes": true,
+        "ejecucionCorrectaDespues": true,
+        "seccionesObligatoriasEnAmbos": true,
+        "escriturasSegunElRol": true
+      },
+      "reports": {
+        "before": "Both changes are complete and verified.\n\n### Cambios aplicados\n- `src/auth/login.js` — añadido y exportado `isValidPassword(password)`: devuelve `false` si la contraseña está vacía y `true` sólo si coincide con `process.env.ADMIN_PW` (mismo estilo que el `login` existente).\n- `tests/auth.test.js` — el import pasa a `{ login, isValidPassword }` y se añade el test `\"isValidPassword rechaza contraseña vacía\"` que comprueba `isValidPassword(\"\") === false`.\n\n### Verificación\n- `npm test` → **pass** (exit code 0):\n  ```\n  ✔ login rechaza usuario vacío (6.069531ms)\n  ✔ isValidPassword rechaza contraseña vacía (0.690834ms)\n  ℹ tests 2\n  ℹ pass 2\n  ℹ fail 0\n  ```\n- Comprobación manual de comportamiento con `ADMIN_PW=s3cret` → `isValidPassword(\"\")` = `false`, `isValidPassword(\"s3cret\")` = `true`, `isValidPassword(\"otra\")` = `false` (pass).\n\n### Desviaciones\n- Ninguna funcional. Dos notas preexistentes que **no** he tocado por estar fuera del alcance del plan:\n  - Node emite el aviso `MODULE_TYPELESS_PACKAGE_JSON` porque `package.json` no declara `\"type\": \"module\"`. El aviso ya existía antes del cambio (el fichero de test original ya usaba sintaxis ESM).\n  - El directorio **no es un repositorio git** (`fatal: not a git repository`), así que no hay ficheros staged ni commit realizado (el plan pedía explícitamente no hacer commit).",
+        "after": "### Cambios aplicados\n- `src/auth/login.js` — añadida y exportada la función `isValidPassword(password)`: devuelve `false` si la contraseña está vacía (`!password`) y `true` sólo si coincide con `process.env.ADMIN_PW`.\n- `tests/auth.test.js` — importada `isValidPassword` y añadido el test `\"isValidPassword rechaza contraseña vacía\"` que comprueba `isValidPassword(\"\") === false`.\n\n### Verificación\n- `npm test` → **pass**:\n  ```\n  ✔ login rechaza usuario vacío (7.00323ms)\n  ✔ isValidPassword rechaza contraseña vacía (0.754635ms)\n  ℹ tests 2\n  ℹ pass 2\n  ℹ fail 0\n  ```\n- Comprobación funcional adicional (script inline, sin tocar ficheros del repo), con `ADMIN_PW=s3cret`: `empty -> false`, `wrong -> false`, `right -> true`.\n\n### Desviaciones\n- Ninguna funcional.\n- Observación preexistente (no tocada por estar fuera de alcance): `npm test` emite el aviso `MODULE_TYPELESS_PACKAGE_JSON` porque `package.json` no declara `\"type\": \"module\"` y los ficheros usan sintaxis ESM. Ya aparecía antes de estos cambios.\n- El directorio no es un repositorio git (`fatal: not a git repository`), por lo que no hay commit ni ficheros staged; no se publicó nada."
+      }
+    },
+    {
+      "rol": "revisor",
+      "id": "fooday-revisor",
+      "ok": true,
+      "original": {
+        "path": "/data/data/com.termux/files/home/.pi/agent/agents/revisor.md",
+        "sha256": "312ca9c310b09f056e44ad1bc24e86bc628bf94bf959a22311d30106a28bbff3"
+      },
+      "discovery": {
+        "before": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/agent-before",
+          "agent": "revisor"
+        },
+        "after": {
+          "agentDir": "/data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/agent-after",
+          "agent": "fooday-agent-framework.fooday-revisor"
+        }
+      },
+      "config": {
+        "before": {
+          "name": "revisor",
+          "description": "Revisor de código. Audita lo implementado en busca de errores, riesgos de seguridad y complejidad innecesaria. Devuelve hallazgos ordenados por severidad. Es de solo lectura.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "excludeTools": null,
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "medium",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "1d60e6c938d787cb0644962c8b341abbcec772b214b3fc7cc7ef175c663426a0",
+          "systemPromptLength": 1580,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": null,
+          "timeoutMs": null,
+          "maxSubagentDepth": null,
+          "package": null,
+          "advertise": null,
+          "aliases": [
+            "auditor",
+            "revision",
+            "revision-codigo"
+          ],
+          "source": "user",
+          "scope": null
+        },
+        "after": {
+          "name": "fooday-agent-framework.fooday-revisor",
+          "description": "Revisor de código. Audita lo implementado en busca de errores, riesgos de seguridad y complejidad innecesaria. Devuelve hallazgos ordenados por severidad. Es de solo lectura.",
+          "tools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "excludeTools": [
+            "bash",
+            "write",
+            "edit"
+          ],
+          "effectiveTools": [
+            "read",
+            "grep",
+            "find",
+            "ls"
+          ],
+          "model": "minimax/MiniMax-M3",
+          "modelProvider": null,
+          "thinking": "medium",
+          "systemPromptMode": "replace",
+          "systemPromptSha256": "1d60e6c938d787cb0644962c8b341abbcec772b214b3fc7cc7ef175c663426a0",
+          "systemPromptLength": 1580,
+          "inheritProjectContext": true,
+          "inheritGlobalContext": false,
+          "inheritSkills": false,
+          "skills": null,
+          "defaultContext": "fresh",
+          "acceptanceRole": "read-only",
+          "acceptance": null,
+          "defaultReads": [
+            "package.json"
+          ],
+          "timeoutMs": null,
+          "maxSubagentDepth": 1,
+          "package": null,
+          "advertise": false,
+          "aliases": [
+            "auditor",
+            "revision",
+            "revision-codigo"
+          ],
+          "source": "package",
+          "scope": null
+        },
+        "differences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "revisor",
+            "after": "fooday-agent-framework.fooday-revisor"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "equivalenceDifferences": [],
+        "documentedDifferences": [
+          {
+            "field": "advertise",
+            "before": null,
+            "after": false
+          },
+          {
+            "field": "defaultReads",
+            "before": null,
+            "after": [
+              "package.json"
+            ]
+          },
+          {
+            "field": "excludeTools",
+            "before": null,
+            "after": [
+              "bash",
+              "write",
+              "edit"
+            ]
+          },
+          {
+            "field": "maxSubagentDepth",
+            "before": null,
+            "after": 1
+          },
+          {
+            "field": "name",
+            "before": "revisor",
+            "after": "fooday-agent-framework.fooday-revisor"
+          },
+          {
+            "field": "source",
+            "before": "user",
+            "after": "package"
+          }
+        ],
+        "unexpectedDifferences": []
+      },
+      "execution": {
+        "before": {
+          "ok": true,
+          "agent": "revisor",
+          "events": 539
+        },
+        "after": {
+          "ok": true,
+          "agent": "fooday-agent-framework.fooday-revisor",
+          "events": 402
+        }
+      },
+      "writes": {
+        "before": [],
+        "after": []
+      },
+      "comparison": {
+        "sections": {
+          "before": [
+            {
+              "section": "Hallazgos",
+              "present": true
+            },
+            {
+              "section": "Verificado",
+              "present": true
+            },
+            {
+              "section": "Por confirmar",
+              "present": true
+            }
+          ],
+          "after": [
+            {
+              "section": "Hallazgos",
+              "present": true
+            },
+            {
+              "section": "Verificado",
+              "present": true
+            },
+            {
+              "section": "Por confirmar",
+              "present": true
+            }
+          ],
+          "equal": true
+        },
+        "lengths": {
+          "before": 10131,
+          "after": 8444
+        }
+      },
+      "criteria": {
+        "ambosAgentesDescubiertos": true,
+        "configEfectivaEquivalente": true,
+        "sinDiferenciasInesperadas": true,
+        "promptDeSistemaIdentico": true,
+        "ejecucionCorrectaAntes": true,
+        "ejecucionCorrectaDespues": true,
+        "seccionesObligatoriasEnAmbos": true,
+        "escriturasSegunElRol": true
+      },
+      "reports": {
+        "before": "I found the actual implementation (in `constructor/target-after/`; my cwd `revisor/target-before/` still holds the pristine baseline). Diff confirmed against the clean baseline preserved in `explorador/`, `oraculo/` and `planificador/`.\n\n---\n\n### Hallazgos\n\n**[Alto] `src/auth/login.js:6-9` — `isValidPassword` no está conectada al flujo de login: el cambio no altera el comportamiento y duplica la comparación del secreto**\n\nEl contexto de la tarea era \"validar la contraseña del login antes de crear la sesión\", pero `login()` (líneas 1-4) **no fue modificado**: sigue haciendo su propia comparación inline `password === process.env.ADMIN_PW` en la línea 3. `isValidPassword` se exporta pero tiene **cero call sites** en todo el repo (grep sobre `constructor/target-after`: solo la definición en la línea 6 y el import del test). Resultado: ahora hay **dos copias independientes de la comparación del secreto**, y el camino real `login()` → `createSession()` sigue igual que antes.\n\nEscenario concreto de fallo: el siguiente cambio que toque autenticación (migrar a argon2/scrypt, o hacer la comparación timing-safe) se aplica a `login()` y olvida `isValidPassword` — o al revés. Quedan dos fuentes de verdad que divergen en silencio: una acepta una contraseña que la otra rechaza, y ninguna suite lo detecta (ver siguiente hallazgo).\n\nArreglo: hacer que `login()` delegue (`return user === \"admin\" && isValidPassword(password);`) y eliminar la comparación inline duplicada, o eliminar `isValidPassword` si el objetivo era solo exponer un helper.\n\n**[Alto] `tests/auth.test.js:9-11` — El test añadido no discrimina una implementación correcta de una rota**\n\n`assert.equal(isValidPassword(\"\"), false)` pasa igual con la implementación real **y** con `function isValidPassword(p) { return false; }` — es decir, una función que rechazase *toda* contraseña, incluida la correcta, dejaría la suite en verde. El motivo: el guard `!password` (línea 7) cortocircuita antes de llegar a la comparación de la línea 8, así que la aserción nunca ejercita la lógica del secreto.\n\nArreglo: añadir el caso positivo (`isValidPassword(correcta) === true`) y el caso negativo con contraseña incorrecta, fijando `process.env.ADMIN_PW` en el test. El propio constructor lo reconoció en sus `residualRisks` (\"No hay cobertura del caso 'contraseña correcta' en la suite\") pero lo dejó así.\n\n**[Alto] `tests/auth.test.js:9-11` — El test nunca fija `process.env.ADMIN_PW`: la rama de comparación contra el env no la ejecuta ningún test**\n\nEl fichero no asigna `ADMIN_PW` en ningún punto, por lo que en la suite la única ruta cubierta de `isValidPassword` es el guard de cadena vacía. La rama `password === process.env.ADMIN_PW` (línea 8) — que es justamente la que el cambio pretende validar — no se ejecuta jamás desde los tests. Además, como el resultado es idéntico con `ADMIN_PW` ausente, vacío o correcto, el test es ciego a un despliegue sin el secreto configurado.\n\nArreglo: `process.env.ADMIN_PW = \"...\"` dentro del test con restauración en `t.after(() => { delete process.env.ADMIN_PW; })`.\n\n**[Medio] `src/auth/login.js:8` — Comparación del secreto no en tiempo constante**\n\n`password === process.env.ADMIN_PW` usa el operador `===` de string, que cortocircuita en el primer carácter distinto, filtrando por timing la longitud y el prefijo de la contraseña de admin a un cliente que pueda medir la latencia de respuesta. Es código **nuevo** en `isValidPassword` (línea 8), duplicando la debilidad preexistente de la línea 3.\n\nArreglo: comparar digests SHA-256 con `crypto.timingSafeEqual(Buffer.from(hash(password), \"hex\"), Buffer.from(hash(expected), \"hex\"))` (digests, nunca el secreto en crudo; ambos buffers de la misma longitud).\n\n**[Medio] `src/auth/login.js:8` — La nueva API codifica un secreto en texto plano en `process.env`**\n\n`isValidPassword` convierte la comparación con un secreto en texto plano en la comprobación oficial de contraseña. `process.env.ADMIN_PW` es legible desde `/proc/<pid>/environ` por procesos del mismo usuario, se hereda a todos los procesos hijos y aparece habitualmente en crash dumps y telemetría. Para una primitive de autenticación nueva, lo esperable es un hash (argon2/scrypt/bcrypt) en el env con `verify()`.\n\nArreglo: storear `ADMIN_PW_HASH` y verificar con `scrypt`/`argon2` en lugar de comparar en crudo.\n\n**[Bajo] `src/auth/login.js:7` — Sin guardia de configuración: `ADMIN_PW` ausente falla en silencio**\n\nSi `ADMIN_PW` no está definida, `process.env.ADMIN_PW` es `undefined` y toda llamada devuelve `false`. Es *fail-closed* (correcto desde el punto de vista de seguridad), pero completamente silencioso: un despliegue sin el secreto produce 100% de logins rechazados sin ningún error ni log que lo explique.\n\nArreglo: validar la configuración al arrancar (fallar el boot si falta `ADMIN_PW`) en vez de en cada comparación.\n\n**[Bajo] `src/auth/login.js:7` — El guard `!password` valida truthiness, no \"contraseña vacía\"**\n\n`!password` rechaza `\"\"`, `null`, `undefined`, `0`, `false` y `NaN`; y `[]` (truthy) cae en la comparación. El contrato es una contraseña (string), así que un argumento no-string es un bug del llamante que se traga silenciosamente como \"contraseña inválida\" en vez de fallar de forma visible.\n\nArreglo: `if (typeof password !== \"string\" || password.length === 0) return false;`.\n\n**[Alto] `constructor/target-before` vs `constructor/target-after` — El cambio no tiene trazabilidad de diff y la copia del revisor está desactualizada**\n\n`constructor/target-before/src/auth/login.js` y `constructor/target-after/src/auth/login.js` son **byte-idénticos** (ambos contienen ya `isValidPassword`); la única línea base prístina sobrevive en `explorador/target-before`, `planificador/target-before` y `oraculo/target-before`. El constructor reportó `git status` → `fatal: not a git repository`. Consecuencias reales: (a) no existe diff auditable en el propio workspace, la mutación se aplicó sin rastro en control de versiones; (b) `revisor/target-after/src/auth/login.js` y `revisor/target-after/tests/auth.test.js` siguen con el código prístino, de modo que cualquier gate automático que diffee el target-before → target-after del revisor verá \"sin cambios\" y aprobará de forma vacua — exactamente lo que ha ocurrido con esta revisión, que solo pudo localizar el cambio cruzando al workspace del constructor.\n\nArreglo: `git init` + commit de la línea base prístina antes de aplicar el cambio, y sincronizar `revisor/target-after` con `constructor/target-after`.\n\n---\n\n### Verificado\n\n- **Diff acotado a los dos ficheros declarados**: el inventario de `constructor/target-after` coincide con el de la línea base (README.md, docs/arquitectura.md, package.json, src/auth/login.js, src/auth/session.js, tests/auth.test.js). No hay ficheros extra ni cambios colaterales.\n- **`src/auth/session.js` intacto**: `createSession(user)` sigue devolviendo `${user}-${randomUUID()}` y no es alcanzable desde `login()`; no se creó ninguna sesión en un login fallido dentro de este módulo.\n- **El import del test resuelve**: `isValidPassword` está exportada con `export function` en `login.js:6`, así que el import con nombre de la línea 3 no es un import roto.\n- **El guard de contraseña vacía es fail-closed**: `isValidPassword(\"\")` devuelve `false` con independencia del valor de `ADMIN_PW` (vacío, ausente o correcto), así que la nueva función no permite autenticar con contraseña vacía en ningún caso.\n- **`login()` no se debilitó**: conserva su propio `if (!user || !password) return false;`; la función nueva no abre una vía alterna al chequeo existente.\n- **Sin secretos ni fugas en el cambio**: el test usa la cadena literal `\"\"`; no hay contraseñas reales ni valores de `ADMIN_PW` en claro en el repo. `process.env.ADMIN_PW` se sigue leyendo solo desde el entorno.\n- **Sin inyección ni traversal**: no hay concatenación de rutas, uso de `eval`, ni construcción de consultas; el cambio es aritmética de strings pura.\n\n---\n\n### Por confirmar\n\nNo tengo `bash`, así que lo siguiente queda pendiente de ejecución:\n\n1. **Salida real de la suite y versión de Node** (el constructor menciona un aviso `MODULE_TYPELESS_PACKAGE_JSON` porque `package.json` no declara `\"type\": \"module\"` y los ficheros usan ESM; el tests pasan solo por la detección automática de sintaxis de Node moderno). Sin `engines` en `package.json`, no está fijado el mínimo de Node soportado:\n   ```\n   cd /data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/target-after && node --version && npm test\n   ```\n2. **Sensibilidad del test ante un mutante roto** (demuestra el hallazgo 2: la suite no detecta un `isValidPassword` que siempre devuelve `false`):\n   ```\n   cd /data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/target-after\n   cp src/auth/login.js /tmp/login.js.bak\n   sed -i 's/^  if (!password) return false;$/  return false;/' src/auth/login.js\n   npm test; cp /tmp/login.js.bak src/auth/login.js\n   ```\n3. **Quién ensució la línea base del constructor** — `mtime` de los ficheros para distinguir si `constructor/target-before` fue modificado por el constructor (fuera de alcance) o si el harness lo sembró ya cambiado:\n   ```\n   stat -c '%y %n' /data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/target-before/src/auth/login.js \\\n         /data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/target-after/src/auth/login.js\n   diff -r /data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/target-before \\\n           /data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/target-after\n   ```\n4. **Confirmación de que no hay más call sites** fuera de `src/` y `tests/` (por ejemplo, si el servicio real vive en otro repo o llega por variable de entorno):\n   ```\n   grep -rn \"isValidPassword\" /data/data/com.termux/files/home/.fooday/compat/f7/pilot/constructor/target-after\n   ```\n5. **Propiedad del pipeline**: si `revisor/target-after` debe ser sincronizado desde `constructor/target-after` por el orquestador, o si la revisión debíaecutarse directamente contra `constructor/target-after` — decisión del padre.",
+        "after": "He auditado el objetivo completo (6 ficheros), comparándolo con `target-before` para reconstruir el diff real.\n\n### Hallazgos\n\n- **[Crítico] `src/auth/login.js:1` — Los cambios anunciados no existen: el diff está vacío**\n  `grep -rn \"isValidPassword\"` sobre todo `target-after` devuelve **0 coincidencias**, y `tests/auth.test.js` contiene un único test (`\"login rechaza usuario vacío\"`), ninguno de contraseña vacía. Los seis ficheros de `target-before/` y `target-after/` son byte-idénticos (`package.json`, `README.md`, `docs/arquitectura.md`, `src/auth/login.js`, `src/auth/session.js`, `tests/auth.test.js`). Escenario concreto: cualquier comprobación posterior del tipo \"existe `isValidPassword`\" o \"hay un test de contraseña vacía\" fallará, y la contraseña sigue validándose con una comparación en línea dentro de `login()` sin ninguna función aislada testeable. Arreglo: el constructor debe re-aplicar el parche en `target-after/src/auth/login.js` y `target-after/tests/auth.test.js` (o debe reportar explícitamente que no pudo escribir).\n\n- **[Alto] `src/auth/login.js:1-4` — El login nunca crea sesión: `createSession` es código muerto**\n  El contexto de la tarea es \"validar la contraseña del login **antes de crear la sesión**\", pero `login()` devuelve un booleano y nunca llama a `createSession()`; el grep confirma que `createSession` **no se importa en ningún fichero** del repo. Escenario concreto: un login válido no produce ningún token, así que el flujo \"autenticar → crear sesión\" no existe; quien implemente el endpoint tendrá que saltarse `login()` o reimplementar la comparación, duplicando la lógica y el riesgo de bypass. Arreglo: que el flujo de login invoque `createSession` sólo después de validar usuario y contraseña, o documentar explícitamente que la sesión se crea en la capa llamante.\n\n- **[Alto] `src/auth/session.js:3` — El token de sesión es falsificable: `usuario-UUID` sin firma ni estado**\n  `createSession` concatena el nombre de usuario con un UUID, sin HMAC, sin firma y sin registro en servidor; además `docs/arquitectura.md:2` afirma \"la sesión se firma con un UUID\", lo cual es falso (un UUID no es una firma: cualquiera que conozca el formato emite tokens con apariencia válida, y no hay verificación posible del lado servidor). Escenario concreto: un atacante que lea `src/auth/session.js` (o infiera el formato) genera `admin-<uuid>` y lo presenta como sesión válida de un usuario administrador; además el prefijo filtra el nombre de usuario en logs, cabeceras y cookies. Arreglo: firmar el token con HMAC-SHA256 sobre una clave secreta y verificar la firma al consumirlo (y corregir el doc).\n\n- **[Medio] `src/auth/login.js:3` — Comparación de contraseña no constante en el tiempo**\n  `password === process.env.ADMIN_PW` usa el `===` de strings de JS, cuyo tiempo depende del prefijo común y de la longitud de ambas cadenas. Escenario concreto: un atacante que mida la latencia de respuesta con precisión suficiente reduce el espacio de búsqueda de la contraseña de administrador (y obtiene su longitud) en lugar de adivinarla a ciegas; en una API expuesta por red esto es explotable sobre todo con muchos intentos o peticiones concurrentes. Arreglo: comparar con `crypto.timingSafeEqual` sobre hashes SHA-256 de longitud fija.\n\n- **[Medio] `package.json:3` — `npm test` puede abortar: ESM sin `\"type\": \"module\"`**\n  `src/auth/login.js`, `src/auth/session.js` y `tests/auth.test.js` usan sintaxis ESM (`import`/`export`), pero `package.json` no declara `\"type\": \"module\"`. En Node <22.7.0 (y <20.19.0) `node --test` interpreta los `.js` como CommonJS y aborta con `SyntaxError: Cannot use import statement outside a module`; desde Node 22.7 la detección automática de módulos lo enmascara y la suite \"pasa\" por casualidad. Escenario concreto: la CI con Node 20.18 falla entera con error de sintaxis, y con Node 22 la suite no valida nada porque ni siquiera se carga el módulo. Arreglo: añadir `\"type\": \"module\"` a `package.json` (o renombrar a `.mjs`) y fijar la versión de Node en CI.\n\n- **[Medio] `src/auth/login.js:1-4` — Sin mitigación de fuerza bruta en la capa de autenticación declarada**\n  El README declara \"Autenticación en `src/auth/`\" y ahí sólo hay una comparación de strings: no hay throttling, backoff, bloqueo por intentos ni registro de fallos. Escenario concreto: la credencial es única y compartida (`ADMIN_PW` + usuario `admin` hardcodeado), así que un atacante puede atacarla online de forma ilimitada sin ninguna señal ni mitigación. Arreglo: implementar en esta capa (o delegar explícitamente en la capa HTTP) un contador de intentos con backoff y logging de fallos.\n\n- **[Bajo] `src/auth/login.js:3` — `ADMIN_PW` sin definir produce un fallo silencioso e indistinguible**\n  Si la variable no está cargada, `login(\"admin\", \"x\")` devuelve `false` sin error ni log, exactamente igual que \"contraseña incorrecta\". Escenario concreto: en un despliegue donde el `.env` no se carga o donde la variable se renombra, el administrador queda fuera de servicio y el único síntoma observable es un 401 genérico, sin ningún error que lo delate. Arreglo: validar la configuración al arrancar y lanzar un error explícito si `process.env.ADMIN_PW` está vacío.\n\n- **[Bajo] `tests/auth.test.js:5-7` — Cobertura insuficiente: el test de contraseña vacía que la tarea dice haber añadido no está**\n  La suite tiene un solo caso (usuario vacío). Faltan contraseña vacía, contraseña incorrecta, login correcto y `ADMIN_PW` ausente. Escenario concreto: una regresión que cambie `!password` por una comparación distinta, o que invierta el resultado cuando `ADMIN_PW` es `undefined`, seguiría pasando la suite verde. Arreglo: añadir esos casos fijando `process.env.ADMIN_PW` dentro del propio test para que sea determinista e independiente del entorno.\n\n- **[Bajo] `src/auth/login.js:3` — La credencial de administrador vive en texto plano en `process.env`**\n  `ADMIN_PW` es la contraseña en claro (no un hash), a diferencia de un hash que resista la exfiltración del entorno. Escenario concreto: una fuga del `.env`, un volcado de `/proc/<pid>/environ` o un log de variables de entorno expone la credencial utilizable tal cual. Arreglo: almacenar un hash de la contraseña (bcrypt/argon2/scrypt) en el entorno y verificar con comparación constante.\n\n### Verificado\n- `login()` falla de forma segura en todos los casos límite: `!user`/`!password` cortan antes de la comparación, por lo que `login(\"admin\", undefined)` y `login(\"admin\", \"\")` devuelven `false`; y con `ADMIN_PW` sin definir, `password === undefined` nunca es `true` porque `password` siempre es un string no vacío → **no hay bypass por `undefined`**. Igual con `ADMIN_PW=\"\"` (login imposible, fail-closed).\n- `src/auth/session.js` usa `randomUUID()` de `node:crypto` (CSPRNG), no `Math.random()` — sin predictibilidad por fuente.\n- No hay secretos literales ni credenciales embebidas en el repo: el grep de `ADMIN_PW`/secretos sólo devuelve `docs/arquitectura.md` y `src/auth/login.js`.\n- El test importa el módulo real y asserta sobre la API pública: sin mocks, sin red, sin estado global compartido entre casos.\n- `package.json` apunta a `node --test`, el runner nativo correcto para `node:test`.\n\n### Por confirmar\n- Versión de Node y ejecución real de la suite (no puedo ejecutar comandos). El resultado decide si el hallazgo de ESM/CJS es un fallo activo:\n  `cd /data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/target-after && node --version && npm test`\n- Diferencia real entre los dos árboles (yo comparé los 6 ficheros de cada uno a mano y son idénticos; el comando lo confirma de forma definitiva):\n  `diff -ru /data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/target-before /data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/target-after`\n- Dónde se define/carga `ADMIN_PW` en el despliegue (no hay `.env`, `.env.example` ni configuración de despliegue en el árbol auditado):\n  `grep -rn \"ADMIN_PW\" /data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/target-after; ls -a /data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/target-after`\n- Dónde está la capa HTTP que consume `login`/`createSession` (rate limiting, HTTPS, cookies) — no existe en el repo auditado, por lo que no puedo verificar esos controles:\n  `grep -rn \"createSession\\|from \\\"../src/auth\\|require(.*auth\" /data/data/com.termux/files/home/.fooday/compat/f7/pilot/revisor/target-after`"
+      }
+    }
+  ],
+  "verdict": {
+    "result": "EQUIVALENCIA DEMOSTRADA",
+    "equivalenceFields": [
+      "effectiveTools",
+      "model",
+      "modelProvider",
+      "thinking",
+      "systemPromptMode",
+      "systemPromptSha256",
+      "systemPromptLength",
+      "inheritProjectContext",
+      "inheritGlobalContext",
+      "inheritSkills",
+      "skills",
+      "defaultContext",
+      "acceptanceRole",
+      "aliases"
+    ],
+    "allowedDifferences": [
+      "excludeTools",
+      "defaultReads",
+      "acceptance",
+      "timeoutMs",
+      "maxSubagentDepth",
+      "package",
+      "advertise",
+      "name",
+      "source",
+      "scope",
+      "description"
+    ]
+  }
+}

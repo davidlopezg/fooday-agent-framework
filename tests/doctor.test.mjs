@@ -61,9 +61,11 @@ describe("doctor · lógica pura", () => {
 
   test("capabilityPaths devuelve las rutas que el host puede cargar", () => {
     const { skillPaths, promptPaths } = capabilityPaths(REPO);
-    assert.equal(skillPaths.length, 1);
+    // F7 · el paquete sirve dos skills: fooday-repo-map y fooday-equipo.
+    assert.equal(skillPaths.length, 2);
     assert.equal(promptPaths.length, 1);
-    assert.ok(skillPaths[0].endsWith(join("capabilities", "skills", "fooday-repo-map", "SKILL.md")));
+    assert.ok(skillPaths.some((p) => p.endsWith(join("capabilities", "skills", "fooday-repo-map", "SKILL.md"))));
+    assert.ok(skillPaths.some((p) => p.endsWith(join("capabilities", "skills", "fooday-equipo", "SKILL.md"))));
     assert.ok(promptPaths[0].endsWith(join("capabilities", "prompts", "fooday-plan.md")));
     for (const p of [...skillPaths, ...promptPaths]) {
       assert.ok(existsSync(p), `${p} no existe`);
@@ -99,7 +101,7 @@ describe("doctor · informe", () => {
     const report = diagnose({ root: REPO, mode: "cero-config", hostVersion: "1.9.0" });
     assert.equal(report.status, "ok");
     assert.equal(report.framework, "fooday-agent-framework");
-    assert.equal(report.version, "0.1.0");
+    assert.equal(report.version, "0.2.0");
     const errores = report.checks.filter((c) => c.status === "error");
     assert.deepEqual(errores.map((c) => c.id), [], `checks con error: ${errores.map((c) => c.message)}`);
     const text = formatReport(report);

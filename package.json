@@ -1,6 +1,6 @@
 {
   "name": "fooday-agent-framework",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Capacidades reutilizables de agente (skills, agentes y prompts) para Pi Coding Agent y otros hosts.",
   "license": "MIT",
   "private": true,
