@@ -30,6 +30,7 @@ import { analyzeIssue, readRepositoryContext } from "./refine-analysis.mjs";
 import { buildRefineTask } from "./refine-briefs.mjs";
 import { buildProposal, validateProposal } from "./refine-proposal.mjs";
 import { redactText } from "./redact.mjs";
+import { consumeApproval } from "../../tooling/approvals.mjs";
 
 /** Agente que redacta la especificación. Es de sólo lectura. */
 export const REFINE_AGENT = "fooday-refinador";
@@ -149,11 +150,32 @@ export async function refineIssue({
  * @param {object} [options.env]
  * @returns {Promise<object>}
  */
-export async function applyRefinement({ issueNumber, body, cwd, env = process.env } = {}) {
+export async function applyRefinement({
+  issueNumber,
+  body,
+  cwd,
+  env = process.env,
+  approvalToken,
+} = {}) {
   const text = String(body ?? "").trim();
   if (!text) {
     return { ok: false, error: "empty", message: "No hay cuerpo propuesto que aplicar." };
   }
+
+  // Actualizar GitHub exige una aprobación humana explícita y de un solo uso:
+  // la emite quien confirma (la interfaz o el flag `--apply`) y se consume
+  // aquí. Sin ese token, la escritura no llega a intentarse.
+  const scope = `issue:${issueNumber}:body`;
+  if (!consumeApproval({ scope, token: approvalToken })) {
+    return {
+      ok: false,
+      error: "approval-required",
+      message:
+        `Actualizar la issue #${issueNumber} requiere una aprobación humana explícita ` +
+        "(token de un solo uso).",
+    };
+  }
+
   const exec = createExec({ env });
   const workdir = cwd ?? process.cwd();
   const config = await resolveConfig({ exec, cwd: workdir, env });

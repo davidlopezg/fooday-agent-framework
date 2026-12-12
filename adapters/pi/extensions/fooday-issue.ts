@@ -21,6 +21,9 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { withMode } from "../../../tooling/guardrails.mjs";
+import { syncCapabilityCeiling } from "../../../tooling/ceiling.mjs";
+
 export type NotifyLevel = "info" | "warning" | "error";
 
 interface GithubIntegration {
@@ -109,6 +112,17 @@ export function formatResult(result: any): string {
   return lines.join("\n");
 }
 
+/**
+ * Identificador de sesión de Pi (el modo de ejecución se acota a la sesión).
+ */
+function sessionId(ctx: any): string {
+  try {
+    return ctx?.sessionManager?.getSessionId?.() ?? "default";
+  } catch {
+    return "default";
+  }
+}
+
 /** Avisa en la interfaz del host. */
 function notify(ctx: any, message: string, level: NotifyLevel = "info"): void {
   ctx?.ui?.notify?.(message, level);
@@ -122,7 +136,7 @@ export default function foodayIssue(pi: any): void {
 
   pi.registerCommand("fooday-issue", {
     description:
-      "Arranca el flujo de una issue de GitHub: brief → explorador → planificador → constructor → revisor → Pull Request (sin fusionar)",
+      "Arranca el flujo de una issue de GitHub: brief → explorador → planificador → constructor → revisor → Pull Request (sin fusionar). Modo: execute (el comando autoriza implementar durante esta tarea)",
     handler: async (args: string, ctx: any) => {
       const parsed = parseArgs(args);
       if (!parsed.number) {
@@ -191,22 +205,39 @@ export default function foodayIssue(pi: any): void {
       notify(ctx, formatBrief(brief), "info");
 
       // 3 · El flujo: toda la lógica vive en el orquestador.
+      //
+      // El comando ES la autorización de implementación: durante esta tarea
+      // el modo es `execute`. Al terminar, el modo anterior queda restaurado
+      // (un EXECUTE nunca sobrevive a la tarea).
+      const sid = sessionId(ctx);
       try {
-        const result = await integration.runIssue({
-          issueNumber: parsed.number,
-          cwd,
-          resume: parsed.resume,
-          skipTests: parsed.skipTests,
-          logger: ({ phase, event, detail }: any) => {
-            if (event === "start") {
-              ctx?.ui?.setStatus?.("fooday-issue", `${phase}…`);
-            }
-            if (event === "done") notify(ctx, `✓ ${phase}${detail ? ` · ${detail}` : ""}`);
-            if (event === "fail") notify(ctx, `✗ ${phase}${detail ? ` · ${detail}` : ""}`, "warning");
-            if (event === "skip") notify(ctx, `· ${phase} · ya completada`);
-            if (event === "resume") notify(ctx, `↻ reanudando: ${detail ?? phase}`);
+        const result = await withMode(
+          {
+            sessionId: sid,
+            mode: "execute",
+            taskId: `fooday-issue:${parsed.number}`,
+            source: "comando /fooday-issue",
+            reason: "el comando /fooday-issue autoriza implementar durante esta tarea",
           },
-        });
+          async () => {
+            await syncCapabilityCeiling(sid, "execute");
+            return integration.runIssue({
+              issueNumber: parsed.number,
+              cwd,
+              resume: parsed.resume,
+              skipTests: parsed.skipTests,
+              logger: ({ phase, event, detail }: any) => {
+                if (event === "start") {
+                  ctx?.ui?.setStatus?.("fooday-issue", `${phase}…`);
+                }
+                if (event === "done") notify(ctx, `✓ ${phase}${detail ? ` · ${detail}` : ""}`);
+                if (event === "fail") notify(ctx, `✗ ${phase}${detail ? ` · ${detail}` : ""}`, "warning");
+                if (event === "skip") notify(ctx, `· ${phase} · ya completada`);
+                if (event === "resume") notify(ctx, `↻ reanudando: ${detail ?? phase}`);
+              },
+            });
+          },
+        );
         ctx?.ui?.setStatus?.("fooday-issue", undefined);
         const blocked = Boolean(result?.blocked);
         if (parsed.json) {

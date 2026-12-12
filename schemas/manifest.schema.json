@@ -80,6 +80,10 @@
         },
         "maturity": {
           "enum": ["draft", "beta", "stable"]
+        },
+        "mode": {
+          "description": "Modo de ejecución declarado para la capacidad: plan (sólo lectura), refine (preparar issues) o execute (implementar). Si falta, se aplica plan.",
+          "enum": ["plan", "refine", "execute"]
         }
       }
     }

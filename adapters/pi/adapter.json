@@ -19,5 +19,5 @@
     "fooday-plan",
     "fooday-refinador"
   ],
-  "commands": ["fooday-doctor", "fooday-issue", "fooday-issue-refine"]
+  "commands": ["fooday-doctor", "fooday-issue", "fooday-issue-refine", "fooday-mode"]
 }

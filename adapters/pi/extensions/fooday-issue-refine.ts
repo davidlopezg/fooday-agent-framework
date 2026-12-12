@@ -35,6 +35,8 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { withMode, grantApproval, recordAudit } from "../../../tooling/guardrails.mjs";
+
 export type NotifyLevel = "info" | "warning" | "error";
 
 interface GithubIntegration {
@@ -122,7 +124,7 @@ export default function foodayIssueRefine(pi: any): void {
 
   pi.registerCommand("fooday-issue-refine", {
     description:
-      "Analiza una issue de GitHub y propone su especificación completa (sin implementar, sin ramas y sin Pull Request; pide aprobación antes de actualizar)",
+      "Analiza una issue de GitHub y propone su especificación completa (modo: refine — sólo lectura; sin ramas, sin worktrees, sin Pull Request; pide aprobación antes de actualizar)",
     handler: async (args: string, ctx: any) => {
       const parsed = parseArgs(args);
       if (!parsed.number) {
@@ -178,6 +180,9 @@ export default function foodayIssueRefine(pi: any): void {
       }
 
       // 2 · Análisis y propuesta. Nada se escribe en GitHub aquí.
+      //
+      // Modo `refine`: el comando declara que sólo se lee (repositorio y
+      // GitHub). El modo caduca al terminar la tarea.
       const runner = parsed.agent
         ? integration.createAgentRunner({
             piBin: config.piBin,
@@ -191,16 +196,26 @@ export default function foodayIssueRefine(pi: any): void {
 
       let result: any;
       try {
-        result = await integration.refineIssue({
-          issueNumber: parsed.number,
-          cwd,
-          runAgent: runner,
-          logger: ({ phase, event, detail }: any) => {
-            if (event === "start") ctx?.ui?.setStatus?.("fooday-issue-refine", `${phase}…`);
-            if (event === "done") notify(ctx, `✓ ${phase}${detail ? ` · ${detail}` : ""}`);
-            if (event === "fail") notify(ctx, `✗ ${phase}${detail ? ` · ${detail}` : ""}`, "warning");
+        result = await withMode(
+          {
+            sessionId: ctx?.sessionManager?.getSessionId?.() ?? "default",
+            mode: "refine",
+            taskId: `fooday-issue-refine:${parsed.number}`,
+            source: "comando /fooday-issue-refine",
+            reason: "el comando /fooday-issue-refine sólo puede leer y proponer",
           },
-        });
+          async () =>
+            integration.refineIssue({
+              issueNumber: parsed.number,
+              cwd,
+              runAgent: runner,
+              logger: ({ phase, event, detail }: any) => {
+                if (event === "start") ctx?.ui?.setStatus?.("fooday-issue-refine", `${phase}…`);
+                if (event === "done") notify(ctx, `✓ ${phase}${detail ? ` · ${detail}` : ""}`);
+                if (event === "fail") notify(ctx, `✗ ${phase}${detail ? ` · ${detail}` : ""}`, "warning");
+              },
+            }),
+        );
       } catch (error: any) {
         ctx?.ui?.setStatus?.("fooday-issue-refine", undefined);
         notify(ctx, `El refinamiento se ha interrumpido: ${error?.message ?? error}`, "error");
@@ -251,6 +266,10 @@ export default function foodayIssueRefine(pi: any): void {
       }
 
       // 4 · Aprobación humana antes de tocar GitHub.
+      //    La aprobación es explícita: o bien la confirma la persona en el
+      //    diálogo, o bien escribe `--apply` en el comando. En los dos casos
+      //    se emite un token de un solo uso, que es lo que habilita la
+      //    escritura; sin él, la integración rechaza el cambio.
       let approved = parsed.apply;
       if (!approved) {
         approved = Boolean(
@@ -270,10 +289,22 @@ export default function foodayIssueRefine(pi: any): void {
         return;
       }
 
+      const scope = `issue:${parsed.number}:body`;
+      const approvalToken = grantApproval({ scope });
+      recordAudit({
+        source: "fooday-issue-refine",
+        session: ctx?.sessionManager?.getSessionId?.() ?? "default",
+        mode: "refine",
+        action: "approved",
+        reason: parsed.apply ? "aprobación explícita (--apply)" : "aprobación explícita (confirmación)",
+        scope,
+      });
+
       const applied = await integration.applyRefinement({
         issueNumber: parsed.number,
         body: proposalBody,
         cwd,
+        approvalToken,
       });
       if (!applied?.ok) {
         notify(

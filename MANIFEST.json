@@ -32,7 +32,8 @@
         "path": "capabilities/agents/fooday-explorer.md",
         "description": "Agente de solo lectura que explora un repositorio y devuelve un mapa de módulos con riesgos.",
         "requires": [],
-        "conflicts": []
+        "conflicts": [],
+        "mode": "plan"
       },
       {
         "id": "fooday-explorador",
@@ -40,7 +41,8 @@
         "description": "Explorador de código de solo lectura heredado de equipo-dev: mapa del repositorio, archivos clave y hallazgos con ruta exacta.",
         "requires": [],
         "conflicts": [],
-        "maturity": "draft"
+        "maturity": "draft",
+        "mode": "plan"
       },
       {
         "id": "fooday-oraculo",
@@ -48,7 +50,8 @@
         "description": "Segunda opinión crítica de solo lectura: cuestiona planes, valida suposiciones y ordena riesgos por severidad.",
         "requires": [],
         "conflicts": [],
-        "maturity": "draft"
+        "maturity": "draft",
+        "mode": "plan"
       },
       {
         "id": "fooday-planificador",
@@ -56,7 +59,8 @@
         "description": "Planificador de solo lectura: convierte un objetivo y los hallazgos en un plan verificable con pasos, alcance y criterios de aceptación.",
         "requires": [],
         "conflicts": [],
-        "maturity": "draft"
+        "maturity": "draft",
+        "mode": "plan"
       },
       {
         "id": "fooday-constructor",
@@ -64,7 +68,8 @@
         "description": "Constructor: único rol con escritura. Implementa el plan aprobado y reporta la verificación ejecutada.",
         "requires": [],
         "conflicts": [],
-        "maturity": "draft"
+        "maturity": "draft",
+        "mode": "execute"
       },
       {
         "id": "fooday-revisor",
@@ -72,7 +77,8 @@
         "description": "Revisor de solo lectura: audita lo implementado y devuelve hallazgos por severidad con ruta y escenario.",
         "requires": [],
         "conflicts": [],
-        "maturity": "draft"
+        "maturity": "draft",
+        "mode": "plan"
       },
       {
         "id": "fooday-refinador",
@@ -80,7 +86,8 @@
         "description": "Refinador de issues de solo lectura: convierte una issue en una especificación completa, distinguiendo hechos, propuestas y preguntas pendientes.",
         "requires": [],
         "conflicts": [],
-        "maturity": "draft"
+        "maturity": "draft",
+        "mode": "refine"
       }
     ],
     "prompts": [
@@ -89,7 +96,8 @@
         "path": "capabilities/prompts/fooday-plan.md",
         "description": "Genera un plan de trabajo (pasos, archivos tocados, riesgos) a partir de un objetivo.",
         "requires": [],
-        "conflicts": []
+        "conflicts": [],
+        "mode": "plan"
       }
     ]
   }

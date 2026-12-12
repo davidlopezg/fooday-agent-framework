@@ -21,6 +21,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 import { applyRefinement, refineIssue, SPEC_SECTIONS } from "../integrations/github/index.mjs";
+import { grantApproval } from "../tooling/approvals.mjs";
 import { git, makeFakeAgentRunner, makeFakeGh, makeGitRepo, sampleIssue } from "./github-fixture.mjs";
 
 /** Salida simulada del agente refinador: las diez secciones canónicas. */
@@ -310,6 +311,47 @@ describe("modo refinamiento de issues", () => {
     }
   });
 
+  it("no actualiza GitHub sin una aprobación humana explícita", async () => {
+    const lab = setup();
+    try {
+      const proposal = await refineIssue({
+        issueNumber: 42,
+        cwd: lab.repo.dir,
+        env: lab.env,
+        runAgent: lab.runner.runAgent,
+      });
+
+      const sinAprobacion = await applyRefinement({
+        issueNumber: 42,
+        body: proposal.proposal.body,
+        cwd: lab.repo.dir,
+        env: lab.env,
+      });
+
+      assert.equal(sinAprobacion.ok, false, "sin aprobación no se puede escribir");
+      assert.equal(sinAprobacion.error, "approval-required");
+      assert.equal(
+        lab.gh.read().issues["42"].body,
+        sampleIssue(42).body,
+        "el cuerpo de la issue no puede cambiar sin aprobación"
+      );
+
+      // Un token de otro ámbito tampoco sirve.
+      const tokenAjeno = grantApproval({ scope: "issue:99:body" });
+      const conTokenAjeno = await applyRefinement({
+        issueNumber: 42,
+        body: proposal.proposal.body,
+        cwd: lab.repo.dir,
+        env: lab.env,
+        approvalToken: tokenAjeno,
+      });
+      assert.equal(conTokenAjeno.ok, false, "un token de otro ámbito no autoriza");
+      assert.equal(lab.gh.read().issues["42"].body, sampleIssue(42).body);
+    } finally {
+      lab.cleanup();
+    }
+  });
+
   it("aplica el cuerpo aprobado y sólo toca el cuerpo de la issue", async () => {
     const lab = setup();
     try {
@@ -325,6 +367,7 @@ describe("modo refinamiento de issues", () => {
         body: proposal.proposal.body,
         cwd: lab.repo.dir,
         env: lab.env,
+        approvalToken: grantApproval({ scope: "issue:42:body" }),
       });
 
       assert.equal(applied.ok, true, `debe aplicar la propuesta: ${applied.message ?? ""}`);

@@ -152,16 +152,35 @@ Reglas que la skill `fooday-equipo` fija y que los agentes respetan:
 - **Sin publicación.** Nadie hace commit, push ni despliegue salvo que la tarea lo pida.
 - **Sin secretos.** Los briefs no llevan credenciales ni datos sensibles.
 
+### Modos de ejecución (guardarraíles)
+
+El framework instala un **guardarraíl en la capa de ejecución**: una extensión
+de Pi que intercepta las herramientas *antes* de ejecutarlas. Sin autorización
+inequívoca, la sesión es de **solo lectura** (`plan`): no se puede escribir, no
+se pueden ejecutar comandos con efectos y no se puede tocar GitHub.
+
+| Modo | Permisos | Quién lo autoriza |
+|---|---|---|
+| `plan` | leer ficheros, consultar Git, analizar | por defecto (no hace falta autorizar) |
+| `refine` | leer + desarrollar la especificación de una issue; actualizar GitHub exige aprobación humana | `/fooday-issue-refine` |
+| `execute` | implementar (escribir, ramas, worktrees, PR) | `/fooday-issue` o `/fooday-mode execute` |
+
+`execute` caduca al terminar la tarea, un subagente nunca supera el modo de su
+padre y cada intento bloqueado queda registrado (fuera del repositorio, con los
+secretos redactados). Detalle completo, incluidos los límites reales:
+[`docs/GUARDRAILS.md`](docs/GUARDRAILS.md).
+
 ---
 
 ## Comandos
 
 | Comando | Qué hace | Dónde está |
 |---|---|---|
-| `/fooday-plan <objetivo>` | Genera un plan de trabajo a partir de un objetivo | `capabilities/prompts/fooday-plan.md` |
-| `/fooday-doctor` | Diagnostica la instalación (solo lectura) | `adapters/pi/extensions/fooday-manifest.ts` |
-| `/fooday-issue <nº>` | Convierte una issue de GitHub en un Pull Request (opcional) | `adapters/pi/extensions/fooday-issue.ts` |
-| `/fooday-issue-refine <nº>` | Prepara una issue: analiza, propone la especificación y pide aprobación antes de actualizarla (opcional) | `adapters/pi/extensions/fooday-issue-refine.ts` |
+| `/fooday-plan <objetivo>` | Genera un plan de trabajo a partir de un objetivo (modo `plan`) | `capabilities/prompts/fooday-plan.md` |
+| `/fooday-doctor` | Diagnostica la instalación (solo lectura, modo `plan`) | `adapters/pi/extensions/fooday-manifest.ts` |
+| `/fooday-issue <nº>` | Convierte una issue de GitHub en un Pull Request (opcional; modo `execute` durante la tarea) | `adapters/pi/extensions/fooday-issue.ts` |
+| `/fooday-issue-refine <nº>` | Prepara una issue: analiza, propone la especificación y pide aprobación antes de actualizarla (opcional; modo `refine`) | `adapters/pi/extensions/fooday-issue-refine.ts` |
+| `/fooday-mode [plan\|refine\|execute]` | Muestra o fija el modo de ejecución de la tarea actual | `adapters/pi/extensions/fooday-guardrails.ts` |
 | `/skill:fooday-repo-map` | Mapea el repositorio actual | `capabilities/skills/fooday-repo-map/` |
 | `/skill:fooday-equipo` | Describe el equipo, la cadena y los briefs | `capabilities/skills/fooday-equipo/` |
 | `/run <agente> <tarea>` | Lanza un subagente (de `pi-subagents`) | `capabilities/agents/` |
@@ -304,7 +323,8 @@ fooday-agent-framework/
 │       └── extensions/
 │           ├── fooday-manifest.ts  # extensión: modo cero-config + /fooday-doctor
 │           ├── fooday-issue.ts    # extensión: /fooday-issue (integración de GitHub)
-│           └── fooday-issue-refine.ts # extensión: /fooday-issue-refine (preparar issue)
+│           ├── fooday-issue-refine.ts # extensión: /fooday-issue-refine (preparar issue)
+│           └── fooday-guardrails.ts  # extensión: guardarraíles (bloqueo real de herramientas)
 ├── capabilities/
 │   ├── agents/                  # agentes (formato pi-subagents)
 │   │   ├── fooday-explorer.md
@@ -325,6 +345,7 @@ fooday-agent-framework/
 │   ├── F6-INFORME.md            # piloto de migración del explorador
 │   ├── F7-INFORME.md            # piloto de migración del equipo completo
 │   ├── F9-INFORME.md            # modo de refinamiento de issues (/fooday-issue-refine)
+│   ├── GUARDRAILS.md            # modos de ejecución: qué bloquea el código y qué no
 │   ├── evidencia/               # evidencia saneada de F2bis, F6 y F7
 │   └── PAQUETE-REVISION.md      # snapshot literal del repo al terminar F2
 ├── integrations/                # GitHub (opcional): issue → rama → PR
@@ -371,6 +392,8 @@ fooday-agent-framework/
 │   ├── github-refine.test.mjs   # modo refinamiento: propuesta, aprobación y límites
 │   ├── github-extension.test.mjs# interfaz: comando, CLI y nada de merge
 │   ├── github-fixture.mjs       # laboratorio: `gh` y remoto git simulados (sin red)
+│   ├── guardrails.test.mjs      # guardarraíles: bloqueo real, modos, aprobaciones
+│   ├── guardrails-e2e.test.mjs  # guardarraíles: bucle real de Pi, modelo falso
 │   ├── mutations.mjs            # 27 mutaciones que provocan un error concreto
 │   ├── no-regression.test.mjs   # contrato congelado + cobertura de mutaciones
 │   ├── packaging.test.mjs       # el tarball se genera y es autosuficiente
@@ -379,6 +402,14 @@ fooday-agent-framework/
     ├── doctor.mjs               # lógica de diagnóstico (JS puro, sin dependencia de Pi)
     ├── frontmatter.mjs          # parser de frontmatter compartido (verificador y tests)
     ├── host-contract.mjs        # espejo verificado del validador de acceptance de pi-subagents
+    ├── guardrails.mjs           # motor de modos: decide qué se puede ejecutar en cada modo
+    ├── modes.mjs                # modos declarados por las capacidades (MANIFEST.json)
+    ├── approvals.mjs            # aprobaciones humanas de un solo uso y con ámbito
+    ├── ceiling.mjs              # techo de capacidades de los subagentes (pi-subagents)
+    ├── ro-allowlist.mjs         # allowlist de comandos de sólo lectura (shell)
+    ├── ro-tables.mjs            # tablas de binarios y opciones permitidas
+    ├── ro-git.mjs               # subcomandos de `git` sin efectos
+    ├── ro-gh.mjs                # subcomandos de `gh` sin efectos
     ├── package.mjs              # empaquetado reproducible (npm pack + comprobaciones)
     ├── pilot-f6-explorador.mjs  # piloto de migración (1 agente, config + ejecución real)
     ├── pilot-migracion.mjs      # piloto de migración (matriz de agentes, config + ejecución real)

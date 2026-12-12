@@ -27,6 +27,7 @@ import {
   diagnose,
   formatReport,
 } from "../../../tooling/doctor.mjs";
+import { withMode } from "../../../tooling/guardrails.mjs";
 
 export type Status = "ok" | "warn" | "error";
 
@@ -69,12 +70,24 @@ export default function foodayManifest(pi: any): void {
   });
 
   pi.registerCommand("fooday-doctor", {
-    description: "Diagnóstico del framework fooday (manifiesto, capacidades, host y entorno)",
+    description:
+      "Diagnóstico del framework fooday (manifiesto, capacidades, host y entorno). Modo: plan — sólo lectura, no escribe nada",
     handler: async (args: string, ctx: any) => {
       const wantsJson = String(args ?? "").includes("--json");
       const { skillPaths, promptPaths } = capabilityPaths(root);
       const modo = alreadyRegistered(pi, [...skillPaths, ...promptPaths]) ? "paquete" : "cero-config";
-      const report = diagnose({ root, mode: modo });
+      // El diagnóstico es de sólo lectura: aunque la sesión estuviera en
+      // `execute`, este comando se ejecuta en modo `plan`.
+      const report = await withMode(
+        {
+          sessionId: ctx?.sessionManager?.getSessionId?.() ?? "default",
+          mode: "plan",
+          taskId: "fooday-doctor",
+          source: "comando /fooday-doctor",
+          reason: "el diagnóstico no escribe nada",
+        },
+        async () => diagnose({ root, mode: modo }),
+      );
       const text = wantsJson ? JSON.stringify(report, null, 2) : formatReport(report);
       ctx.ui.notify(
         text,

@@ -17,8 +17,11 @@
  */
 
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { redactText } from "./redact.mjs";
+import { resolveEffectiveMode } from "../../tooling/guardrails.mjs";
 
 /** Agentes del framework que intervienen en el flujo, en orden. */
 export const PIPELINE = [
@@ -27,6 +30,23 @@ export const PIPELINE = [
   { phase: "implementacion", agent: "fooday-constructor", writes: true },
   { phase: "revision", agent: "fooday-revisor", writes: false },
 ];
+
+/**
+ * Herramientas que el host puede dejar disponibles en un subagente de sólo
+ * lectura. `edit` y `write` no están: el bloqueo lo impone el propio Pi
+ * (la herramienta no existe para el hijo), no una instrucción al modelo.
+ */
+export const READ_ONLY_TOOLS = ["read", "find", "grep", "ls", "bash"];
+
+/**
+ * Raíz del framework (donde vive `adapters/pi/extensions`).
+ *
+ * @param {string} [moduleUrl]
+ * @returns {string}
+ */
+export function frameworkRoot(moduleUrl = import.meta.url) {
+  return path.resolve(path.dirname(fileURLToPath(moduleUrl)), "../..");
+}
 
 /**
  * Crea un ejecutor de agentes respaldado por Pi en modo RPC.
@@ -53,6 +73,11 @@ export function createAgentRunner({
    */
   async function runAgent({ agent, task, cwd }) {
     const cleanTask = redactText(String(task ?? ""));
+    // El subagente hereda el modo del padre. Si el padre no está en `execute`,
+    // el hijo se lanza SIN herramientas de escritura (`--tools`), y además
+    // carga la extensión de guardarraíles para que su propio bucle bloquee
+    // cualquier operación no permitida.
+    const modo = resolveEffectiveMode({ env: process.env }).mode;
     const args = [
       "--agent-dir",
       agentDir,
@@ -65,6 +90,12 @@ export function createAgentRunner({
       "-e",
       path.join(subagentsDir, "index.js"),
     ];
+
+    if (modo !== "execute") {
+      args.push("--tools", READ_ONLY_TOOLS.join(","));
+      const guardarrailes = path.join(frameworkRoot(), "adapters", "pi", "extensions", "fooday-guardrails.ts");
+      if (fs.existsSync(guardarrailes)) args.push("-e", guardarrailes);
+    }
 
     return new Promise((resolve) => {
       let stdout = "";
@@ -86,7 +117,16 @@ export function createAgentRunner({
 
       let child;
       try {
-        child = spawnImpl(piBin, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+        // El modo del padre viaja al hijo por el entorno: si el padre no está
+        // en `execute`, el hijo no puede escribir ni escalar el modo.
+        const childEnv = { ...env };
+        if (!childEnv.FOODAY_MODE && process.env.FOODAY_MODE) {
+          childEnv.FOODAY_MODE = process.env.FOODAY_MODE;
+        }
+        if (!childEnv.FOODAY_TASK && process.env.FOODAY_TASK) {
+          childEnv.FOODAY_TASK = process.env.FOODAY_TASK;
+        }
+        child = spawnImpl(piBin, args, { cwd, env: childEnv, stdio: ["pipe", "pipe", "pipe"] });
       } catch {
         resolve({ ok: false, agent, output: "", error: "not-found" });
         return;
