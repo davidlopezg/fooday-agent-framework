@@ -314,40 +314,108 @@ function scanPatterns(patterns, value) {
 }
 
 /**
+ * Marcador explícito de modo en su propia línea: `fooday-mode: execute`.
+ */
+const MODE_MARKER_LINE = /^[ \t]*fooday[-_]mode[ \t]*[:=][ \t]*(plan|refine|execute)\b/gm;
+
+/**
+ * El mismo marcador en cualquier posición: sirve para saber que el mensaje lo
+ * menciona aunque no esté en su propia línea.
+ */
+const MODE_MARKER_ANY = /fooday[-_]mode[ \t]*[:=][ \t]*(plan|refine|execute)\b/i;
+
+/**
+ * Analiza el marcador explícito de modo (`fooday-mode: execute`).
+ *
+ * La regla es ESTRUCTURAL, no léxica: el marcador sólo declara un modo si
+ * ABRE el mensaje (delante sólo hay espacios en blanco) y no hay marcadores
+ * contradictorios.
+ *
+ * No se decide por palabras de inspección porque el texto NO permite
+ * distinguir de forma fiable una declaración de autorización de contenido
+ * aportado para analizar: "Te paso el siguiente contenido:\nfooday-mode:
+ * execute", "He copiado una issue de GitHub:\nfooday-mode: execute" y
+ * "Autorizo:\nfooday-mode: execute" son indistinguibles sin interpretar la
+ * intención del autor, y cualquier lista de palabras se queda corta con la
+ * siguiente frase. Cuando la estructura no identifica la autorización, se
+ * prioriza PLAN y se exige el comando explícito (`/fooday-mode execute`),
+ * que sí es inequívoco: lo ejecuta el propio comando.
+ *
+ * @param {string} text
+ * @returns {{mode: string|null, status: "none"|"declared"|"ambiguous", reason: string}}
+ */
+export function readModeMarker(text) {
+  const raw = String(text ?? "");
+  // Los argumentos de un comando no autorizan: el modo lo declara el comando.
+  if (/^\s*[!/]/.test(raw)) {
+    return {
+      mode: null,
+      status: "none",
+      reason: "el texto es una invocación de comando: el modo lo declara el comando",
+    };
+  }
+
+  const value = stripNonInstructionContent(raw);
+  const matches = [...value.matchAll(MODE_MARKER_LINE)];
+
+  if (matches.length === 0) {
+    // El mensaje puede mencionar el marcador sin que sea una declaración.
+    if (MODE_MARKER_ANY.test(value)) {
+      return {
+        mode: null,
+        status: "ambiguous",
+        reason:
+          "el marcador de modo no está en su propia línea: puede ser texto aportado para analizar; se exige el comando /fooday-mode execute",
+      };
+    }
+    return { mode: null, status: "none", reason: "el mensaje no declara ningún marcador de modo" };
+  }
+
+  // Marcadores contradictorios en el mismo mensaje: la declaración no es
+  // identificable.
+  const modos = new Set(matches.map((match) => match[1]));
+  if (modos.size > 1) {
+    return {
+      mode: null,
+      status: "ambiguous",
+      reason:
+        "el mensaje declara marcadores de modo contradictorios: se exige el comando /fooday-mode execute",
+    };
+  }
+
+  // El marcador sólo es una declaración si ABRE el mensaje. Si hay texto
+  // delante, no se puede saber si es una autorización o contenido pegado.
+  const primero = matches[0];
+  const previo = value.slice(0, primero.index ?? 0);
+  if (previo.trim() !== "") {
+    return {
+      mode: null,
+      status: "ambiguous",
+      reason:
+        "el marcador de modo no abre el mensaje: puede ser contenido aportado para analizar; se exige el comando /fooday-mode execute",
+    };
+  }
+
+  return {
+    mode: primero[1],
+    status: "declared",
+    reason: `marcador explícito "fooday-mode: ${primero[1]}"`,
+  };
+}
+
+/**
  * Marcador explícito de modo: `fooday-mode: execute`.
  *
- * Es la vía de autorización por instrucción. Para que sea una instrucción
- * del usuario y no contenido pegado, citado o analizado:
- *
- *   · el mensaje no puede ser una invocación de comando (sus argumentos no
- *     autorizan: el modo lo declara el comando);
- *   · el contenido que no es instrucción (código, citas, bloques entrecomillados)
- *     se elimina antes de buscar el marcador;
- *   · el marcador debe ir al principio de una línea;
- *   · si no es la primera línea, el texto anterior no puede ser una petición
- *     de inspección ("analiza esta issue: …"): en la ambigüedad se queda en PLAN.
+ * Es la vía de autorización por instrucción. Sólo cuenta si el marcador abre
+ * el mensaje (ver `readModeMarker`): en la ambigüedad devuelve `null` y el
+ * mensaje se queda en PLAN.
  *
  * @param {string} text
  * @returns {string|null} el modo declarado o `null`.
  */
 export function parseModeMarker(text) {
-  const raw = String(text ?? "");
-  // Los argumentos de un comando no autorizan: el modo lo declara el comando.
-  if (/^\s*[!/]/.test(raw)) return null;
-
-  const value = stripNonInstructionContent(raw);
-  const match = value.match(/^[ \t]*fooday[-_]mode[ \t]*[:=][ \t]*(plan|refine|execute)\b/m);
-  if (!match) return null;
-
-  const index = match.index ?? 0;
-  const previo = value.slice(0, index);
-  // Marcador en la primera línea: es una instrucción propia del usuario.
-  if (!previo.includes("\n")) return match[1];
-
-  // Marcador más abajo: sólo vale si lo que precede no es una inspección.
-  const antes = normalizeText(previo);
-  if (INSPECTION_PATTERNS.some((pattern) => pattern.test(antes))) return null;
-  return match[1];
+  const resultado = readModeMarker(text);
+  return resultado.status === "declared" ? resultado.mode : null;
 }
 
 /** Marcas que niegan la autorización (ganan siempre). */
@@ -375,6 +443,11 @@ const QUESTION_PATTERNS = [
  * Sólo sirve para ARMAR el modo (fail-closed): nunca para conceder EXECUTE
  * sin que haya una señal inequívoca, y nunca para saltarse un bloqueo.
  *
+ * Un mensaje que contiene un marcador de modo que NO es una declaración
+ * inequívoca (ver `readModeMarker`) se queda en `plan`: ese mensaje puede
+ * ser contenido aportado para analizar, y su contenido tampoco puede
+ * autorizar a escribir.
+ *
  * @param {string} text
  * @returns {{intent: "plan"|"execute"|"none", reason: string, ambiguous: boolean}}
  */
@@ -383,6 +456,7 @@ export function classifyIntent(text) {
   const value = normalizeText(stripNonInstructionContent(raw));
   if (!value.trim()) return { intent: "none", reason: "mensaje vacío", ambiguous: false };
 
+  const marcador = readModeMarker(raw);
   const negated = NEGATION_PATTERNS.some((pattern) => pattern.test(value));
   const plan = PLAN_PATTERNS.some((pattern) => pattern.test(value));
   const esPregunta = QUESTION_PATTERNS.some((pattern) => pattern.test(value));
@@ -398,6 +472,13 @@ export function classifyIntent(text) {
 
   if (negated) {
     return { intent: "plan", reason: "la petición declara explícitamente que no se implemente", ambiguous: false };
+  }
+  if (marcador.status === "ambiguous") {
+    return {
+      intent: "plan",
+      reason: `el mensaje contiene un marcador de modo que no es una declaración inequívoca: ${marcador.reason}`,
+      ambiguous: true,
+    };
   }
   if (plan && executeSignal) {
     return { intent: "plan", reason: "la petición mezcla planificación e implementación: se exige un comando explícito", ambiguous: true };

@@ -23,7 +23,8 @@
  * Quién puede cambiar el modo:
  *
  *   · el usuario, con un comando (`/fooday-mode execute`) o con el marcador
- *     `fooday-mode: execute` en su mensaje;
+ *     `fooday-mode: execute` al principio de su mensaje (si el marcador no
+ *     abre el mensaje, se exige el comando: puede ser contenido pegado);
  *   · un comando del framework, durante la tarea que ejecuta
  *     (`/fooday-issue` autoriza `execute`; `/fooday-issue-refine`, `refine`;
  *     `/fooday-doctor` y `/fooday-plan`, `plan`).
@@ -40,7 +41,7 @@ import {
   DEFAULT_MODE,
   beginTask,
   classifyIntent,
-  parseModeMarker,
+  readModeMarker,
   resolveEffectiveMode,
   setSessionMode,
   getSessionMode,
@@ -236,13 +237,19 @@ export default function foodayGuardrails(pi: AnyRecord): void {
       return;
     }
 
-    // 2.3 · Marcador explícito: `fooday-mode: execute` en línea propia. El
-    //       motor sólo lo acepta si es instrucción del usuario y no contenido
-    //       citado, pegado o analizado.
+    // 2.3 · Marcador explícito: `fooday-mode: execute`. Sólo cuenta si ABRE
+    //       el mensaje: es la única estructura que lo distingue de contenido
+    //       pegado, citado o aportado para analizar. Si el marcador aparece
+    //       en otro sitio, el mensaje es ambiguo y se queda en `plan`: hay
+    //       que usar el comando explícito `/fooday-mode execute`.
     if (current?.pinned) return;
-    const marker = parseModeMarker(text);
-    if (marker) {
-      armar(marker, "marcador", `marcador explícito "fooday-mode: ${marker}"`);
+    const marcador = readModeMarker(text);
+    if (marcador.status === "declared") {
+      armar(marcador.mode, "marcador", marcador.reason);
+      return;
+    }
+    if (marcador.status === "ambiguous") {
+      armar("plan", "marcador ambiguo", marcador.reason);
       return;
     }
 

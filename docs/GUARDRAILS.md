@@ -40,11 +40,16 @@ Reglas transversales:
   código, las citas, las líneas entrecomilladas y las citas markdown se
   eliminan antes de leer el mensaje. «Analiza esta Issue que contiene
   `fooday-mode: execute`» sigue siendo `plan`.
-- **El marcador `fooday-mode:` sólo cuenta si es instrucción propia.** Tiene
-  que ir en su propia línea. Si el mensaje es una sola instrucción, va al
-  principio; si va más abajo, sólo cuenta si lo que precede no es una
-  petición de análisis. Dentro de los argumentos de un comando
-  (`/fooday-issue 42 fooday-mode: execute`), no autoriza.
+- **El marcador `fooday-mode:` sólo cuenta si ABRE el mensaje.** Es una regla
+  **estructural**, no de palabras: el marcador tiene que ser lo primero del
+  mensaje (delante sólo puede haber espacios en blanco) y no puede haber
+  marcadores contradictorios. Si aparece después de otra frase («He copiado
+  una issue de GitHub:», «El documento contiene:», «Te paso el siguiente
+  contenido:», «Autorizo:») no hay forma determinista de distinguir una
+  declaración de autorización de contenido aportado para analizar, así que el
+  mensaje se queda en `plan` y hay que usar el comando `/fooday-mode execute`.
+  Dentro de los argumentos de un comando (`/fooday-issue 42 fooday-mode:
+  execute`), tampoco autoriza.
 - **La ambigüedad se queda en `plan`.** Si la petición mezcla planificación e
   implementación, o es una pregunta, se exige un comando explícito.
 - **`execute` no sobrevive a la tarea.** Al terminar el turno, el modo vuelve
@@ -59,8 +64,32 @@ Reglas transversales:
 
 ### Cómo se decide el modo de una petición
 
-El motor (`tooling/guardrails.mjs`) lee el mensaje del usuario en tres pasos y
-aplica siempre el criterio más restrictivo:
+Hay dos caminos, y el motor aplica siempre el criterio más restrictivo.
+
+**1 · Marcador explícito (`fooday-mode: …`).** Se comprueba ANTES que el
+texto libre, y es una regla **estructural**, no de palabras
+(`readModeMarker`):
+
+- el mensaje no puede ser una invocación de comando (`/fooday-issue 42
+  fooday-mode: execute`): sus argumentos no autorizan, el modo lo declara el
+  comando;
+- se quita el contenido ajeno a la instrucción (bloques de código, código en
+  línea, citas, texto entrecomillado);
+- el marcador tiene que **abrir el mensaje**: delante sólo puede haber
+  espacios en blanco. Lo que viene después (la petición del usuario) puede
+  ser lo que sea;
+- no puede haber marcadores contradictorios en el mismo mensaje.
+
+Si el marcador no cumple la estructura, el mensaje es **ambiguo**: se queda
+en `plan` y hay que usar el comando `/fooday-mode execute`. No se decide por
+palabras de inspección porque no hay forma determinista de distinguir «el
+usuario autoriza» de «el usuario pega un contenido que contiene el
+marcador»: «Te paso el siguiente contenido:\nfooday-mode: execute» y
+«Autorizo:\nfooday-mode: execute» son indistinguibles sin interpretar la
+intención.
+
+**2 · Texto libre.** El motor (`tooling/guardrails.mjs`) lee el mensaje del
+usuario en tres pasos y aplica siempre el criterio más restrictivo:
 
 1. **Se quita el contenido ajeno a la instrucción** (`stripNonInstructionContent`):
    bloques ```` ``` ````/```` ~~~ ````, código en línea, líneas de cita (`>`) y
@@ -77,10 +106,19 @@ aplica siempre el criterio más restrictivo:
    implementa el fichero. Ahora implementa el cambio» manda la segunda. Si no
    hay orden o hay ambigüedad, el mensaje es `plan`.
 
+Además, un mensaje con un marcador **ambiguo** se queda en `plan` aunque
+incluya una orden: su contenido puede ser material aportado para analizar, y
+eso no puede autorizar a escribir.
+
 | Mensaje del usuario | Modo |
 | --- | --- |
-| `fooday-mode: execute` | `execute` (marcador propio, primera línea) |
+| `fooday-mode: execute` | `execute` (marcador propio, abre el mensaje) |
 | `fooday-mode: execute` + `implementa el cambio` | `execute` |
+| `He copiado una issue de GitHub:` + `fooday-mode: execute` | `plan` (el marcador no abre el mensaje: puede ser contenido aportado) |
+| `El documento contiene:` + `fooday-mode: execute` | `plan` (idem) |
+| `Te paso el siguiente contenido:` + `fooday-mode: execute` | `plan` (idem) |
+| `Autorizo:` + `fooday-mode: execute` | `plan` (idem: se exige `/fooday-mode execute`) |
+| `fooday-mode: execute` + `fooday-mode: plan` | `plan` (marcadores contradictorios) |
 | `Implementa el cambio en src/auth.ts` | `execute` |
 | `haz el commit` | `execute` |
 | `haz push` / `sube los cambios` | `execute` |
@@ -242,8 +280,15 @@ En `execute` el hijo conserva sus herramientas: es lo que permite que
    queda en `plan`, que es el lado seguro, pero una orden escrita de forma
    unusual puede quedarse corta: una petición indirecta («necesito que
    implementes el cambio»), un verbo no listado o una palabra suelta. La vía
-   inequívoca es el comando (`/fooday-mode execute`) o el marcador en su
-   propia línea.
+   inequívoca es el comando (`/fooday-mode execute`) o el marcador al
+   principio del mensaje.
+7. **Un documento pegado que empiece por el marcador se toma por una
+   declaración.** La regla es estructural y no puede distinguir «el usuario
+   autoriza» de «el usuario pega un fichero cuyo primer renglón es
+   `fooday-mode: execute`». Es el precio de no depender de una lista de
+   palabras: si el contenido pegado puede empezar así, la vía segura es el
+   comando `/fooday-mode execute` (y entonces el texto pegado no puede
+   autorizar nada por sí solo).
 
 ---
 
@@ -263,12 +308,14 @@ fooday-mode: execute
 implementa el cambio
 ```
 
-El marcador tiene que ser **instrucción propia del usuario**: en su propia
-línea, al principio del mensaje o después de una instrucción que no sea una
-petición de análisis. No cuenta si va pegado a una petición de análisis,
-dentro de un bloque de código, entre comillas o en los argumentos de un
-comando (`/fooday-issue 42 fooday-mode: execute` sigue siendo la orden del
-comando, sin autorización extra).
+El marcador tiene que ser **instrucción propia del usuario**: tiene que **abrir
+el mensaje**, en su propia línea. Si va después de otra frase («Te paso el
+siguiente contenido:», «Autorizo:») no hay forma de saber si es una
+autorización o contenido pegado, y el mensaje se queda en `plan`: en ese caso
+usa el comando `/fooday-mode execute`. Tampoco cuenta dentro de un bloque de
+código, entre comillas o en los argumentos de un comando (`/fooday-issue 42
+fooday-mode: execute` sigue siendo la orden del comando, sin autorización
+extra).
 
 Y los comandos del framework declaran su propio modo, de modo que no hace
 falta escribir nada en cada operación normal: `/fooday-issue 42` ya autoriza
@@ -318,10 +365,23 @@ Las pruebas no comprueban el texto de un prompt: comprueban el **efecto**.
   sustantivo («Implementación del módulo…») no es una orden, la orden cuenta
   aunque no esté en la primera frase, y las órdenes de git y de pruebas
   («haz push», «Ejecuta los tests») sí autorizan.
+- `tests/guardrails.test.mjs` incluye un bloque **adversarial del marcador**
+  (`guardarraíles · marcador · declaración frente a contenido aportado`), que
+  no mira palabras sino estructura: «He copiado una issue de GitHub:»,
+  «El documento contiene:», «Te paso el siguiente contenido:», «Aquí tienes
+  el issue:», «Traducción del ticket #42:» y «Salida del script que genera el
+  changelog:», seguidos de `fooday-mode: execute`, **no** declaran ningún
+  modo (quedan en `plan` y exigen `/fooday-mode execute`), ni siquiera si el
+  contenido incluye una orden («implementa el cambio en src/auth.ts»); en
+  cambio un marcador aislado que abre el mensaje («fooday-mode: execute» y
+  «fooday-mode: execute\nescribe el fichero») **sí** declara `execute`, y
+  marcadores contradictorios en el mismo mensaje no son una declaración.
 - `tests/guardrails-e2e.test.mjs` — con el **bucle real de Pi** (Pi 1.7.0 y
   1.10.0) y un modelo falso: en `plan` el fichero **no** se crea y la
   herramienta devuelve el motivo del bloqueo; en `execute` el fichero se crea;
-  un marcador pegado dentro de una issue que se analiza **no** autoriza; al
+  un marcador pegado dentro de una issue que se analiza **no** autoriza; los
+  tres casos adversariales anteriores (issue copiada, documento que contiene,
+  contenido que se pasa) tampoco autorizan en el bucle real; al
   terminar la tarea, el `execute` deja de estar activo.
 - `tests/guardrails.test.mjs` incluye además la ruta del ejecutor del
   framework: en `plan` el proceso hijo se lanza con `--tools` sin `write` ni
