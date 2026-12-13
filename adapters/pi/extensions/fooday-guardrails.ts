@@ -38,6 +38,7 @@ import { fileURLToPath } from "node:url";
 import {
   MODES,
   DEFAULT_MODE,
+  beginTask,
   classifyIntent,
   parseModeMarker,
   resolveEffectiveMode,
@@ -181,69 +182,67 @@ export default function foodayGuardrails(pi: AnyRecord): void {
     const text = String(event?.text ?? "");
     const sessionId = sessionKey(ctx);
     const current = getSessionMode(sessionId);
+    const command = invokedCommand(text);
 
-    // 2.1 · Marcador explícito: `fooday-mode: execute`.
-    const marker = parseModeMarker(text);
-    if (marker) {
-      if (current?.pinned) return;
+    // El comando /fooday-mode lo resuelve su propio handler, que abre su
+    // propia tarea: el texto del comando no debe armar nada por su cuenta.
+    if (command === "fooday-mode") return;
+
+    // Cada petición del usuario abre una Tarea. La autorización de EXECUTE
+    // queda ligada a la tarea en la que se concedió: al abrir una tarea
+    // nueva, una autorización anterior deja de valer (no se reutiliza).
+    const task = beginTask(sessionId, text.slice(0, 120));
+
+    /**
+     * Arma el modo de la sesión para la tarea en curso.
+     *
+     * @param {string} mode
+     * @param {string} source
+     * @param {string} reason
+     * @param {string|null} [taskId]
+     */
+    const armar = (mode: string, source: string, reason: string, taskId: string | null = null): void => {
       setSessionMode(sessionId, {
-        mode: marker,
-        source: "marcador",
-        reason: `marcador explícito "fooday-mode: ${marker}"`,
-        taskId: null,
+        mode,
+        source,
+        reason,
+        taskId,
+        grantTask: task.id,
         pinned: false,
       });
       recordAudit({
         source: SOURCE,
         session: sessionId,
-        mode: marker,
+        mode,
         action: "armed",
-        reason: "marcador explícito del usuario",
+        reason,
       });
-      syncCeiling(ctx, marker);
-      return;
-    }
+      syncCeiling(ctx, mode);
+    };
 
-    // 2.2 · Comando del framework: declara su propio modo.
-    const command = invokedCommand(text);
+    // 2.1 · Comando del framework: declara su propio modo. Se comprueba ANTES
+    //       que el marcador para que los argumentos de un comando (o el texto
+    //       que arrastra) no autoricen por su cuenta.
     if (command && COMMAND_MODES[command]) {
       const mode = COMMAND_MODES[command];
-      setSessionMode(sessionId, {
-        mode,
-        source: `comando /${command}`,
-        reason: `el comando /${command} declara el modo ${mode}`,
-        taskId: command,
-        pinned: false,
-      });
-      recordAudit({
-        source: SOURCE,
-        session: sessionId,
-        mode,
-        action: "armed",
-        reason: `comando /${command}`,
-      });
-      syncCeiling(ctx, mode);
+      armar(mode, `comando /${command}`, `el comando /${command} declara el modo ${mode}`, command);
       return;
     }
 
-    // 2.3 · Prompt declarado en `capabilities/prompts` (p. ej. /fooday-plan).
+    // 2.2 · Prompt declarado en `capabilities/prompts` (p. ej. /fooday-plan).
     if (command && declared.prompts[command]) {
       const mode = declared.prompts[command];
-      setSessionMode(sessionId, {
-        mode,
-        source: `prompt /${command}`,
-        reason: `el prompt /${command} declara el modo ${mode}`,
-        taskId: command,
-        pinned: false,
-      });
-      recordAudit({
-        source: SOURCE,
-        session: sessionId,
-        mode,
-        action: "armed",
-        reason: `prompt /${command}`,
-      });
-      syncCeiling(ctx, mode);
+      armar(mode, `prompt /${command}`, `el prompt /${command} declara el modo ${mode}`, command);
+      return;
+    }
+
+    // 2.3 · Marcador explícito: `fooday-mode: execute` en línea propia. El
+    //       motor sólo lo acepta si es instrucción del usuario y no contenido
+    //       citado, pegado o analizado.
+    if (current?.pinned) return;
+    const marker = parseModeMarker(text);
+    if (marker) {
+      armar(marker, "marcador", `marcador explícito "fooday-mode: ${marker}"`);
       return;
     }
 
@@ -269,26 +268,13 @@ export default function foodayGuardrails(pi: AnyRecord): void {
     }
 
     // 2.5 · Texto libre: sólo se arma en modo restrictivo salvo que la
-    // instrucción sea inequívoca. Nunca se deduce EXECUTE de una palabra.
+    // instrucción sea inequívoca. Nunca se deduce EXECUTE de una palabra, y
+    // una petición que no autoriza deja el modo en plan: una autorización
+    // anterior no se arrastra a la tarea nueva.
     if (current?.pinned) return;
     const intent = classifyIntent(text);
-    if (intent.intent === "none") return;
-
-    setSessionMode(sessionId, {
-      mode: intent.intent,
-      source: intent.intent === "execute" ? "instruccion" : "peticion",
-      reason: intent.reason,
-      taskId: null,
-      pinned: false,
-    });
-    recordAudit({
-      source: SOURCE,
-      session: sessionId,
-      mode: intent.intent,
-      action: "armed",
-      reason: intent.reason,
-    });
-    syncCeiling(ctx, intent.intent);
+    const mode = intent.intent === "execute" ? "execute" : "plan";
+    armar(mode, mode === "execute" ? "instruccion" : "peticion", intent.reason);
   });
 
   /* ---------------------------------------------------------------- */
@@ -341,11 +327,15 @@ export default function foodayGuardrails(pi: AnyRecord): void {
         return;
       }
 
+      // El comando abre su propia tarea: su autorización vale para ella y no
+      // se arrastra a la siguiente.
+      const task = beginTask(sessionId, `fooday-mode ${requested}`);
       setSessionMode(sessionId, {
         mode: requested,
         source: "comando",
         reason: "comando /fooday-mode",
         taskId: null,
+        grantTask: task.id,
         pinned: false,
       });
       recordAudit({

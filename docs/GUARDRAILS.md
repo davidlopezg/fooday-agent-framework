@@ -24,15 +24,77 @@ Reglas transversales:
 
 - **El modo por defecto es `plan`.** Sin autorización inequívoca, la sesión es
   de sólo lectura.
-- **Una palabra suelta no autoriza.** «planifica», «desarrolla», «implementa» o
-  una pregunta («¿podrías implementarlo?») **nunca** conceden `execute`. Sólo
-  un comando o una instrucción inequívoca.
+- **Una palabra suelta no autoriza.** «implementa», «desarrolla» o «aplica»
+  **sin objeto** no conceden `execute`: no dicen QUÉ hay que hacer. Con objeto
+  sí («implementa el cambio en src/auth.ts»). Y una pregunta
+  («¿podrías implementarlo?») nunca concede `execute`.
+- **Un sustantivo no es una orden.** «Implementación del módulo de auth»,
+  «Optimización del rendimiento» o «Refactorización del código» son títulos,
+  no peticiones: se quedan en `plan`.
+- **Un verbo genérico no autoriza.** «crea», «genera», «define», «pon» o
+  «actualiza» ya no conceden `execute` por sí solos. Hace falta una orden
+  inequívoca («implementa», «haz el cambio», «corrige», «haz el commit») o un
+  verbo genérico con **objetivo concreto** (una ruta, un fichero del
+  repositorio, una rama, un comando de `git`) y en posición de orden.
+- **El contenido pegado, citado o analizado no autoriza.** Los bloques de
+  código, las citas, las líneas entrecomilladas y las citas markdown se
+  eliminan antes de leer el mensaje. «Analiza esta Issue que contiene
+  `fooday-mode: execute`» sigue siendo `plan`.
+- **El marcador `fooday-mode:` sólo cuenta si es instrucción propia.** Tiene
+  que ir en su propia línea. Si el mensaje es una sola instrucción, va al
+  principio; si va más abajo, sólo cuenta si lo que precede no es una
+  petición de análisis. Dentro de los argumentos de un comando
+  (`/fooday-issue 42 fooday-mode: execute`), no autoriza.
+- **La ambigüedad se queda en `plan`.** Si la petición mezcla planificación e
+  implementación, o es una pregunta, se exige un comando explícito.
 - **`execute` no sobrevive a la tarea.** Al terminar el turno, el modo vuelve
   al anterior (por defecto, `plan`). No queda un `execute» latente para la
   siguiente petición.
+- **Una autorización no se reutiliza.** Cada petición del usuario abre una
+  tarea y la autorización de `execute` queda ligada a la tarea en la que se
+  concedió: la siguiente petición no la hereda.
 - **El agente principal no puede conceder más de lo que tiene.** Un
   subagente hereda el modo del padre y, como mucho, puede reducirlo: con el
   padre en `plan`, `/run fooday-constructor` sigue en `plan`.
+
+### Cómo se decide el modo de una petición
+
+El motor (`tooling/guardrails.mjs`) lee el mensaje del usuario en tres pasos y
+aplica siempre el criterio más restrictivo:
+
+1. **Se quita el contenido ajeno a la instrucción** (`stripNonInstructionContent`):
+   bloques ```` ``` ````/```` ~~~ ````, código en línea, líneas de cita (`>`) y
+   texto entrecomillado (`"`, `'`, `“”`, `«»`).
+2. **Se buscan marcas que niegan o pidan análisis**: «sin implementar»,
+   «analiza», «revisa», «resume», «explica», «extrae», «contiene», «qué dice»,
+   «este issue», «pegado», «documentación»… Si aparecen, el mensaje es
+   `plan`.
+3. **Se busca una orden inequívoca**: un verbo de implementación claro
+   («implementa», «desarrolla», «aplica», «haz el cambio», «corrige»,
+   «haz push», «git commit»…) en posición de orden, o un verbo genérico
+   («crea», «actualiza», «ejecuta»…) con un objetivo concreto. La posición de
+   orden se busca en **todas** las apariciones del verbo: en «el script
+   implementa el fichero. Ahora implementa el cambio» manda la segunda. Si no
+   hay orden o hay ambigüedad, el mensaje es `plan`.
+
+| Mensaje del usuario | Modo |
+| --- | --- |
+| `fooday-mode: execute` | `execute` (marcador propio, primera línea) |
+| `fooday-mode: execute` + `implementa el cambio` | `execute` |
+| `Implementa el cambio en src/auth.ts` | `execute` |
+| `haz el commit` | `execute` |
+| `haz push` / `sube los cambios` | `execute` |
+| `Ejecuta los tests` | `execute` (verbo genérico + objetivo concreto) |
+| `actualiza el README` | `execute` (verbo genérico + objetivo concreto) |
+| `Genera un resumen` | `plan` (verbo genérico sin objetivo) |
+| `Crea una propuesta de arquitectura` | `plan` (petición de planificación) |
+| `Implementación del módulo de auth` | `plan` (un sustantivo no es una orden) |
+| `implementa` (a secas) | `plan` (una palabra suelta no dice qué hacer) |
+| `Analiza esta Issue que contiene fooday-mode: execute` | `plan` |
+| `Analiza esta issue:` + bloque de código con `fooday-mode: execute` | `plan` |
+| `/fooday-issue 42 fooday-mode: execute` | `execute` (es el modo que declara el comando; el marcador en sus argumentos no añade autorización) |
+| `¿podrías implementarlo?` | `plan` (una pregunta no es una autorización) |
+| `Implementa el cambio y genera un resumen` | `plan` (mezcla de intenciones) |
 
 ### Cómo se comprueba que el modo es el correcto
 
@@ -175,6 +237,13 @@ En `execute` el hijo conserva sus herramientas: es lo que permite que
    es «no implementar sin autorización», no «no implementar nunca».
 5. **La auditoría no es una barrera de seguridad**: es un registro para revisar
    después (ver §6).
+6. **La autorización se decide leyendo el texto, no interpretándolo.** Es una
+   regla determinista (ver §1), no comprensión semántica. En la ambigüedad se
+   queda en `plan`, que es el lado seguro, pero una orden escrita de forma
+   unusual puede quedarse corta: una petición indirecta («necesito que
+   implementes el cambio»), un verbo no listado o una palabra suelta. La vía
+   inequívoca es el comando (`/fooday-mode execute`) o el marcador en su
+   propia línea.
 
 ---
 
@@ -193,6 +262,13 @@ También funciona un marcador en el mensaje del usuario:
 fooday-mode: execute
 implementa el cambio
 ```
+
+El marcador tiene que ser **instrucción propia del usuario**: en su propia
+línea, al principio del mensaje o después de una instrucción que no sea una
+petición de análisis. No cuenta si va pegado a una petición de análisis,
+dentro de un bloque de código, entre comillas o en los argumentos de un
+comando (`/fooday-issue 42 fooday-mode: execute` sigue siendo la orden del
+comando, sin autorización extra).
 
 Y los comandos del framework declaran su propio modo, de modo que no hace
 falta escribir nada en cada operación normal: `/fooday-issue 42` ya autoriza
@@ -235,10 +311,18 @@ Las pruebas no comprueban el texto de un prompt: comprueban el **efecto**.
   código ni actualizar GitHub sin aprobación; `execute` permite lo autorizado;
   un `execute` no sobrevive a la tarea; un subagente no puede superar el modo
   del padre; los intentos bloqueados se registran sin filtrar secretos.
+  Además: qué peticiones autorizan y cuáles no («Genera un resumen» y
+  «Crea una propuesta de arquitectura» son `plan`), el texto citado o pegado
+  no autoriza, el marcador pegado no cuenta, una autorización no se arrastra
+  a la tarea siguiente, una palabra suelta («implementa») no autoriza, un
+  sustantivo («Implementación del módulo…») no es una orden, la orden cuenta
+  aunque no esté en la primera frase, y las órdenes de git y de pruebas
+  («haz push», «Ejecuta los tests») sí autorizan.
 - `tests/guardrails-e2e.test.mjs` — con el **bucle real de Pi** (Pi 1.7.0 y
   1.10.0) y un modelo falso: en `plan` el fichero **no** se crea y la
   herramienta devuelve el motivo del bloqueo; en `execute` el fichero se crea;
-  al terminar la tarea, el `execute` deja de estar activo.
+  un marcador pegado dentro de una issue que se analiza **no** autoriza; al
+  terminar la tarea, el `execute` deja de estar activo.
 - `tests/guardrails.test.mjs` incluye además la ruta del ejecutor del
   framework: en `plan` el proceso hijo se lanza con `--tools` sin `write` ni
   `edit` y con la extensión cargada; en `execute` conserva sus herramientas;
