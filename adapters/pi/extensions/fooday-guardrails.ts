@@ -47,6 +47,7 @@ import {
   getSessionMode,
   clearSessionMode,
   evaluateToolCall,
+  evaluateBashCommand,
   recordAudit,
   modeForAgentName,
 } from "../../../tooling/guardrails.mjs";
@@ -130,10 +131,23 @@ export default function foodayGuardrails(pi: AnyRecord): void {
   /**
    * Sincroniza el techo de capacidades de los subagentes con el modo.
    * En plan y refine, un subagente sólo recibe herramientas de lectura.
+   *
+   * La sincronización se ESPERA: si el techo se registrara más tarde que el
+   * comando que lanza al subagente, el hijo arrancaría sin restricción
+   * (la ventana de arranque es real: el comando `/run` se ejecuta en otro
+   * proceso y hereda el techo del host).
    */
-  const syncCeiling = (ctx: AnyRecord | undefined, mode: string): void => {
-    void syncCapabilityCeiling(sessionKey(ctx), mode);
+  const syncCeiling = async (ctx: AnyRecord | undefined, mode: string): Promise<void> => {
+    await syncCapabilityCeiling(sessionKey(ctx), mode);
   };
+
+  /* ---------------------------------------------------------------- */
+  /* 0. Arranque de sesión: el techo se registra antes de que llegue   */
+  /*    el primer comando, para que los subagentes lo hereden          */
+  /* ---------------------------------------------------------------- */
+  pi.on("session_start", async (_event: AnyRecord, ctx: AnyRecord) => {
+    await syncCeiling(ctx, effectiveMode(ctx));
+  });
 
   /* ---------------------------------------------------------------- */
   /* 1. Bloqueo real de herramientas                                   */
@@ -174,9 +188,48 @@ export default function foodayGuardrails(pi: AnyRecord): void {
   });
 
   /* ---------------------------------------------------------------- */
+  /* 1b. Canal bash del usuario (RPC y `!comando`)                      */
+  /* ---------------------------------------------------------------- */
+  // El `bash` de Pi tiene dos puertas: la herramienta que usa el modelo
+  // (`tool_call`, bloqueada más arriba) y el bash que dispara el usuario
+  // (`!comando` en el TUI, o el comando `bash` del protocolo RPC). Un hijo
+  // en modo restrictivo se lanza con `bash` entre sus herramientas: si esta
+  // segunda puerta no pasa por la misma allowlist, el bloqueo se puede
+  // esquivar por el otro lado.
+  pi.on("user_bash", async (event: AnyRecord, ctx: AnyRecord) => {
+    const mode = effectiveMode(ctx);
+    if (mode === "execute") return undefined;
+
+    const command = String(event?.command ?? "");
+    const decision = evaluateBashCommand(command, mode);
+    // `undefined` = ejecución local: Pi la ejecuta.
+    if (decision.allowed) return undefined;
+
+    recordAudit({
+      source: SOURCE,
+      session: sessionKey(ctx),
+      mode,
+      action: "blocked",
+      tool: "user_bash",
+      code: decision.code,
+      reason: decision.reason,
+      command,
+    });
+
+    return {
+      result: {
+        output: `⛔ ${decision.reason}`,
+        exitCode: 1,
+        cancelled: false,
+        truncated: false,
+      },
+    };
+  });
+
+  /* ---------------------------------------------------------------- */
   /* 2. Armado del modo según la petición del usuario                 */
   /* ---------------------------------------------------------------- */
-  pi.on("input", (event: AnyRecord, ctx: AnyRecord) => {
+  pi.on("input", async (event: AnyRecord, ctx: AnyRecord) => {
     // Un subagente hereda el modo del padre: nunca lo escala por su cuenta.
     if (process.env.FOODAY_MODE) return;
 
@@ -202,7 +255,12 @@ export default function foodayGuardrails(pi: AnyRecord): void {
      * @param {string} reason
      * @param {string|null} [taskId]
      */
-    const armar = (mode: string, source: string, reason: string, taskId: string | null = null): void => {
+    const armar = async (
+      mode: string,
+      source: string,
+      reason: string,
+      taskId: string | null = null,
+    ): Promise<void> => {
       setSessionMode(sessionId, {
         mode,
         source,
@@ -218,7 +276,7 @@ export default function foodayGuardrails(pi: AnyRecord): void {
         action: "armed",
         reason,
       });
-      syncCeiling(ctx, mode);
+      await syncCeiling(ctx, mode);
     };
 
     // 2.1 · Comando del framework: declara su propio modo. Se comprueba ANTES
@@ -226,14 +284,14 @@ export default function foodayGuardrails(pi: AnyRecord): void {
     //       que arrastra) no autoricen por su cuenta.
     if (command && COMMAND_MODES[command]) {
       const mode = COMMAND_MODES[command];
-      armar(mode, `comando /${command}`, `el comando /${command} declara el modo ${mode}`, command);
+      await armar(mode, `comando /${command}`, `el comando /${command} declara el modo ${mode}`, command);
       return;
     }
 
     // 2.2 · Prompt declarado en `capabilities/prompts` (p. ej. /fooday-plan).
     if (command && declared.prompts[command]) {
       const mode = declared.prompts[command];
-      armar(mode, `prompt /${command}`, `el prompt /${command} declara el modo ${mode}`, command);
+      await armar(mode, `prompt /${command}`, `el prompt /${command} declara el modo ${mode}`, command);
       return;
     }
 
@@ -245,11 +303,11 @@ export default function foodayGuardrails(pi: AnyRecord): void {
     if (current?.pinned) return;
     const marcador = readModeMarker(text);
     if (marcador.status === "declared") {
-      armar(marcador.mode, "marcador", marcador.reason);
+      await armar(marcador.mode, "marcador", marcador.reason);
       return;
     }
     if (marcador.status === "ambiguous") {
-      armar("plan", "marcador ambiguo", marcador.reason);
+      await armar("plan", "marcador ambiguo", marcador.reason);
       return;
     }
 
@@ -263,7 +321,7 @@ export default function foodayGuardrails(pi: AnyRecord): void {
       const childMode = parentMode === "execute" ? agentMode : agentMode === "execute" ? DEFAULT_MODE : agentMode;
       process.env.FOODAY_MODE = childMode;
       process.env.FOODAY_TASK = `run:${agent}`;
-      syncCeiling(ctx, childMode);
+      await syncCeiling(ctx, childMode);
       recordAudit({
         source: SOURCE,
         session: sessionId,
@@ -281,13 +339,13 @@ export default function foodayGuardrails(pi: AnyRecord): void {
     if (current?.pinned) return;
     const intent = classifyIntent(text);
     const mode = intent.intent === "execute" ? "execute" : "plan";
-    armar(mode, mode === "execute" ? "instruccion" : "peticion", intent.reason);
+    await armar(mode, mode === "execute" ? "instruccion" : "peticion", intent.reason);
   });
 
   /* ---------------------------------------------------------------- */
   /* 3. Caducidad: EXECUTE no sobrevive a la tarea                     */
   /* ---------------------------------------------------------------- */
-  pi.on("turn_end", (_event: AnyRecord, ctx: AnyRecord) => {
+  pi.on("turn_end", async (_event: AnyRecord, ctx: AnyRecord) => {
     const sessionId = sessionKey(ctx);
     const current = getSessionMode(sessionId);
     if (current && !current.pinned) {
@@ -303,7 +361,7 @@ export default function foodayGuardrails(pi: AnyRecord): void {
     // El modo exportado a los subagentes caduca con el turno.
     delete process.env.FOODAY_MODE;
     delete process.env.FOODAY_TASK;
-    syncCeiling(ctx, DEFAULT_MODE);
+    await syncCeiling(ctx, DEFAULT_MODE);
   });
 
   /* ---------------------------------------------------------------- */
@@ -352,7 +410,7 @@ export default function foodayGuardrails(pi: AnyRecord): void {
         action: "armed",
         reason: "comando /fooday-mode",
       });
-      syncCeiling(ctx, requested);
+      await syncCeiling(ctx, requested);
       ctx?.ui?.notify?.(`fooday · modo ${requested} activo para esta tarea.`, "info");
     },
   });

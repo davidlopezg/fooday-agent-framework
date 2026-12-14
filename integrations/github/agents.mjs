@@ -17,11 +17,14 @@
  */
 
 import { spawn } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { redactText } from "./redact.mjs";
 import { resolveEffectiveMode } from "../../tooling/guardrails.mjs";
+import {
+  guardrailsExtensionPath,
+  verifyGuardrailsExtension,
+} from "../../tooling/guardrails-extension.mjs";
 
 /** Agentes del framework que intervienen en el flujo, en orden. */
 export const PIPELINE = [
@@ -35,6 +38,10 @@ export const PIPELINE = [
  * Herramientas que el host puede dejar disponibles en un subagente de sólo
  * lectura. `edit` y `write` no están: el bloqueo lo impone el propio Pi
  * (la herramienta no existe para el hijo), no una instrucción al modelo.
+ *
+ * `bash` sí está, pero sólo es seguro con la extensión de guardarraíles
+ * cargada y verificada: su allowlist deja pasar sólo comandos de lectura.
+ * Sin esa protección el hijo NO arranca (ver `verificarGuardarrailes`).
  */
 export const READ_ONLY_TOOLS = ["read", "find", "grep", "ls", "bash"];
 
@@ -57,6 +64,9 @@ export function frameworkRoot(moduleUrl = import.meta.url) {
  * @param {string} options.subagentsDir instalación de pi-subagents
  * @param {string} options.model        modelo del host (los agentes declaran el suyo)
  * @param {number} options.timeoutMs    presupuesto por agente
+ * @param {(options: {extensionPath: string, mode: string}) => Promise<{ok: boolean, reason?: string, detail?: string}>} [options.verifyExtension]
+ *        verificación de la extensión de guardarraíles (inyectable para pruebas)
+ * @param {string} [options.guardrailsPath] ruta de la extensión a verificar
  */
 export function createAgentRunner({
   piBin = "pi",
@@ -66,6 +76,8 @@ export function createAgentRunner({
   timeoutMs = 300_000,
   env = process.env,
   spawnImpl = spawn,
+  verifyExtension = verifyGuardrailsExtension,
+  guardrailsPath = guardrailsExtensionPath(frameworkRoot()),
 } = {}) {
   /**
    * Ejecuta un agente y devuelve su informe.
@@ -77,7 +89,7 @@ export function createAgentRunner({
     // el hijo se lanza SIN herramientas de escritura (`--tools`), y además
     // carga la extensión de guardarraíles para que su propio bucle bloquee
     // cualquier operación no permitida.
-    const modo = resolveEffectiveMode({ env: process.env }).mode;
+    const modo = resolveEffectiveMode({ env }).mode;
     const args = [
       "--agent-dir",
       agentDir,
@@ -92,9 +104,23 @@ export function createAgentRunner({
     ];
 
     if (modo !== "execute") {
+      // FAIL-CLOSED: un hijo PLAN o REFINE conserva `bash`, así que la
+      // extensión de guardarraíles es su única barrera contra la escritura.
+      // Si no se puede demostrar que la extensión está, se carga y bloquea,
+      // el hijo NO arranca: es preferible no ejecutar a ejecutar sin
+      // protección.
+      const verificacion = await verifyExtension({ extensionPath: guardrailsPath, mode: modo });
+      if (!verificacion?.ok) {
+        const motivo = [verificacion?.reason, verificacion?.detail].filter(Boolean).join(": ");
+        return {
+          ok: false,
+          agent,
+          output: "",
+          error: `guardrails-unavailable: ${motivo || "no se ha podido verificar la extensión de guardarraíles"}`,
+        };
+      }
       args.push("--tools", READ_ONLY_TOOLS.join(","));
-      const guardarrailes = path.join(frameworkRoot(), "adapters", "pi", "extensions", "fooday-guardrails.ts");
-      if (fs.existsSync(guardarrailes)) args.push("-e", guardarrailes);
+      args.push("-e", guardrailsPath);
     }
 
     return new Promise((resolve) => {

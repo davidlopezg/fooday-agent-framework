@@ -60,6 +60,27 @@ function localizarPi() {
 const INSTALACIONES = localizarPi();
 const puedeEjecutar = INSTALACIONES.length > 0;
 
+/* API real de techos de `pi-subagents` (la que leen los subagentes). */
+const API_PI_SUBAGENTS = path.join(
+	process.env.HOME ?? "",
+	".pi",
+	"agent",
+	"npm",
+	"node_modules",
+	"pi-subagents",
+	"bundle",
+	"capability-ceiling.js",
+);
+
+/**
+ * Carga la API real de techos de `pi-subagents` (o `null` si no está).
+ * @returns {Promise<any|null>}
+ */
+async function apiTecho() {
+	if (!fs.existsSync(API_PI_SUBAGENTS)) return null;
+	return import(pathToFileURL(API_PI_SUBAGENTS).href);
+}
+
 /** Crea un directorio temporal de trabajo. */
 function tmpdir(prefix) {
 	return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -74,7 +95,7 @@ function tmpdir(prefix) {
  * @param {(ai: any) => any[]} options.responses guiones del modelo falso
  * @param {string[]} [options.tools]
  */
-async function montarSesion({ workDir, responses, tools = ["write", "read", "bash"], instalacion }) {
+async function montarSesion({ workDir, responses, tools = ["write", "read", "bash"], instalacion, bind = false }) {
 	const ai = await import(pathToFileURL(instalacion.ai).href);
 	const sdk = await import(pathToFileURL(instalacion.sdk).href);
 	const { default: foodayGuardrails } = await import(
@@ -126,6 +147,13 @@ async function montarSesion({ workDir, responses, tools = ["write", "read", "bas
 		resourceLoader: loader,
 		sessionManager: sdk.SessionManager.inMemory(),
 	});
+
+	// El SDK no enlaza las extensiones por su cuenta: lo hace el anfitrión
+	// (TUI, RPC o print). Sin este paso no se emite `session_start`, que es
+	// donde el guardarraíl registra el techo de capacidades.
+	if (bind) {
+		await session.bindExtensions({ mode: "print" });
+	}
 
 	return { session, faux, agentDir };
 }
@@ -261,6 +289,135 @@ describe("guardarraíles · extremo a extremo con el bucle real de Pi", { skip: 
 						`la herramienta debe explicar el bloqueo: ${JSON.stringify(resultados)}`
 					);
 				}
+			});
+
+			it("en plan, bash NO puede escribir en el repositorio", async () => {
+				const destino = path.join(workDir, "bash-plan.txt");
+				const { session } = await montarSesion({
+					workDir,
+					instalacion,
+					responses: (ai) => [
+						ai.fauxAssistantMessage(
+							[ai.fauxToolCall("bash", { command: `echo escrito > ${destino}` })],
+							{ stopReason: "toolUse" },
+						),
+						ai.fauxAssistantMessage("hecho"),
+					],
+				});
+
+				await session.prompt("analiza el repositorio y comprueba el estado");
+
+				assert.equal(fs.existsSync(destino), false, "bash no puede escribir en plan");
+				const resultados = resultadosDeHerramienta(session);
+				assert.ok(
+					resultados.some((texto) => texto.includes("sólo permite comandos de lectura")),
+					`la herramienta debe explicar el bloqueo: ${JSON.stringify(resultados)}`,
+				);
+			});
+
+			it("en refine, bash NO puede escribir en el repositorio", async () => {
+				const destino = path.join(workDir, "bash-refine.txt");
+				const { session } = await montarSesion({
+					workDir,
+					instalacion,
+					responses: (ai) => [
+						ai.fauxAssistantMessage(
+							[ai.fauxToolCall("bash", { command: `echo escrito > ${destino}` })],
+							{ stopReason: "toolUse" },
+						),
+						ai.fauxAssistantMessage("hecho"),
+					],
+				});
+
+				await session.prompt("fooday-mode: refine\nrevisa el cambio pendiente");
+
+				assert.equal(fs.existsSync(destino), false, "bash no puede escribir en refine");
+				const resultados = resultadosDeHerramienta(session);
+				assert.ok(
+					resultados.some((texto) => texto.includes("sólo permite comandos de lectura")),
+					`la herramienta debe explicar el bloqueo: ${JSON.stringify(resultados)}`,
+				);
+				assert.ok(
+					resultados.some((texto) => texto.includes("refine")),
+					`el bloqueo debe indicar el modo: ${JSON.stringify(resultados)}`,
+				);
+			});
+
+			it("el canal bash del usuario (user_bash) tampoco puede escribir en plan", async () => {
+				const destino = path.join(workDir, "user-bash-plan.txt");
+				const { session } = await montarSesion({
+					workDir,
+					instalacion,
+					responses: (ai) => [ai.fauxAssistantMessage("nada que hacer")],
+				});
+
+				const emitido = await session.extensionRunner.emitUserBash({
+					type: "user_bash",
+					command: `echo escrito > ${destino}`,
+					excludeFromContext: false,
+					cwd: workDir,
+				});
+
+				assert.ok(emitido?.result, "el canal user_bash debe devolver un resultado bloqueado");
+				assert.equal(emitido.result.exitCode, 1);
+				assert.match(emitido.result.output, /sólo permite comandos de lectura/);
+				assert.equal(fs.existsSync(destino), false, "user_bash no puede escribir en plan");
+			});
+
+			it("el techo de capacidades se registra al arrancar y lo heredan los subagentes", async (t) => {
+				const api = await apiTecho();
+				if (!api) {
+					t.skip("pi-subagents no está instalado en este entorno");
+					return;
+				}
+
+				const { session } = await montarSesion({
+					workDir,
+					instalacion,
+					bind: true,
+					responses: (ai) => [ai.fauxAssistantMessage("nada que hacer")],
+				});
+				const sessionId = session.sessionManager.getSessionId();
+
+				// Al arrancar la sesión (antes de cualquier comando) el techo ya
+				// está registrado: los subagentes lo heredan desde el principio.
+				const techo = api.resolveCurrentSubagentCapabilityCeiling(sessionId);
+				assert.ok(techo, "la sesión debe tener techo de capacidades registrado");
+				assert.deepEqual(techo.allowedTools, ["find", "grep", "ls", "read"]);
+				assert.ok(!techo.allowedTools.includes("bash"));
+				assert.ok(!techo.allowedTools.includes("write"));
+			});
+
+			it("tras un turno en execute, el techo vuelve a restringirse", async (t) => {
+				const api = await apiTecho();
+				if (!api) {
+					t.skip("pi-subagents no está instalado en este entorno");
+					return;
+				}
+
+				const destino = path.join(workDir, "bash-execute.txt");
+				const { session } = await montarSesion({
+					workDir,
+					instalacion,
+					responses: (ai) => [
+						ai.fauxAssistantMessage(
+							[ai.fauxToolCall("bash", { command: `echo escrito > ${destino}` })],
+							{ stopReason: "toolUse" },
+						),
+						ai.fauxAssistantMessage("hecho"),
+					],
+				});
+				const sessionId = session.sessionManager.getSessionId();
+
+				await session.prompt("fooday-mode: execute\nimplementa el cambio");
+				assert.equal(fs.existsSync(destino), true, "en execute la escritura está autorizada");
+
+				// El turno termina: el execute caduca y el techo vuelve a
+				// restringirse (fail-safe: la ventana de execute no se queda
+				// abierta para los subagentes).
+				const techo = api.resolveCurrentSubagentCapabilityCeiling(sessionId);
+				assert.ok(techo, "tras el turno debe volver a haber techo");
+				assert.deepEqual(techo.allowedTools, ["find", "grep", "ls", "read"]);
 			});
 
 			it("una tarea terminada no deja EXECUTE activo", async () => {
