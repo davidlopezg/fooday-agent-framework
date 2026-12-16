@@ -575,3 +575,15 @@ El paso 5 es el que evita la deriva: si te saltas el 2, el 3 o el 4, el verifica
 ## Licencia
 
 MIT — ver [`LICENSE`](./LICENSE).
+
+---
+
+## Memoria general (módulo experimental)
+
+El repositorio incluye un almacén local y neutral respecto al host en `core/memory/`.
+Permite guardar y recuperar recuerdos explícitos en ámbitos global, proyecto y tarea.
+No captura conversaciones ni sincroniza datos automáticamente.
+
+Consulta [la documentación del módulo](core/memory/README.md). La integración con agentes
+y el gestor de contexto se desarrollarán por separado; esta primera entrega proporciona
+el núcleo de almacenamiento y recuperación léxica.
