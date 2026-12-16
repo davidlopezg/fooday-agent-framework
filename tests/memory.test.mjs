@@ -85,7 +85,7 @@ describe("FOODAY memory store", () => {
     await assert.rejects(store.create({ scope: { level: "project", key: "../other" }, content: "x", source: "y" }), /scope.key/);
     await assert.rejects(store.create({ scope: globalScope, kind: "guess", content: "x", source: "y" }), /kind/);
     await assert.rejects(store.create({ scope: globalScope, content: "x", source: "y", confidence: 2 }), /confidence/);
-    await assert.rejects(store.create({ scope: globalScope, content: "x", source: "y".repeat(501) }), /source/);
+    await assert.rejects(store.create({ scope: globalScope, content: "x", source: "y".repeat(1001) }), /source/);
   });
 
   test("requires explicit scope for every retrieval operation", async () => {
