@@ -220,6 +220,13 @@ export function checkBinary(binary, args) {
       literal = true;
       continue;
     }
+    // `head -3` / `tail -3` es la forma numérica de `-n 3`: sólo lee.
+    // Sin esta equivalencia, el modelo que pide "las últimas 3 líneas"
+    // recibe un rechazo y vuelve a intentarlo de otra forma (una ida y vuelta
+    // de modelo por cada rechazo).
+    if ((binary === "head" || binary === "tail") && /^-\d{1,6}$/.test(arg)) {
+      continue;
+    }
     if (arg.startsWith("-") && arg.length > 1) {
       const equals = arg.indexOf("=");
       const name = equals === -1 ? arg : arg.slice(0, equals);

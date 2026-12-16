@@ -12,14 +12,23 @@
  *   · refine  → sólo lectura del repositorio + lectura de GitHub. Puede
  *               redactar el contenido de una issue, pero aplicarlo exige una
  *               aprobación humana explícita (token de un solo uso).
- *   · execute → puede implementar. Lo autoriza un comando o una instrucción
- *               inequívoca del usuario, y caduca con la tarea.
+ *   · execute → puede implementar. Es el modo por defecto: una tarea nueva
+ *               empieza en `execute` y al terminar vuelve a `execute`.
  *
  * El modo se resuelve en este orden:
  *
  *   1. el modo explícito de la sesión (lo fija un comando del framework);
  *   2. la variable de entorno `FOODAY_MODE` (la heredan los subagentes);
- *   3. `plan` (valor por defecto, el más restrictivo).
+ *   3. `execute` (valor por defecto de una sesión o tarea sin declaración).
+ *
+ * El valor por defecto de una SESIÓN o TAREA es `execute`: el framework no
+ * obliga a pedir permiso para trabajar. Lo que sigue siendo restrictivo:
+ *
+ *   · las decisiones sin modo válido se evalúan en `plan` (fail-closed);
+ *   · una petición de sólo análisis o una pregunta se degradan a `plan`;
+ *   · `plan` y `refine` se activan de forma explícita y bloquean la escritura;
+ *   · un subagente nunca supera el modo de su padre y un agente sin modo
+ *     declarado sigue siendo de sólo lectura.
  */
 
 import fs from "node:fs";
@@ -39,8 +48,20 @@ export {
 /** Modos soportados. */
 export const MODES = ["plan", "refine", "execute"];
 
-/** Modo por defecto: el más restrictivo. */
-export const DEFAULT_MODE = "plan";
+/**
+ * Modo por defecto de una sesión o de una tarea nueva: `execute`.
+ *
+ * El framework no es una jaula de sólo lectura: una tarea empieza pudiendo
+ * trabajar y termina volviendo a este mismo modo. Los modos restrictivos
+ * (`plan`, `refine`) se piden de forma explícita.
+ */
+export const DEFAULT_MODE = "execute";
+
+/**
+ * Modo con el que se evalúa una decisión cuyo modo no es válido o no se
+ * conoce: el más restrictivo. Nunca se interpreta "sin modo" como permiso.
+ */
+export const SAFE_MODE = "plan";
 
 /** Herramientas de lectura: permitidas en todos los modos. */
 export const READ_TOOLS = new Set(["read", "grep", "find", "ls", "glob"]);
@@ -440,21 +461,26 @@ const QUESTION_PATTERNS = [
 /**
  * Clasifica la intención de un mensaje del usuario.
  *
- * Sólo sirve para ARMAR el modo (fail-closed): nunca para conceder EXECUTE
- * sin que haya una señal inequívoca, y nunca para saltarse un bloqueo.
+ * Sólo sirve para ARMAR el modo: nunca para conceder EXECUTE sin que haya
+ * una señal inequívoca, y nunca para saltarse un bloqueo.
  *
  * Un mensaje que contiene un marcador de modo que NO es una declaración
  * inequívoca (ver `readModeMarker`) se queda en `plan`: ese mensaje puede
  * ser contenido aportado para analizar, y su contenido tampoco puede
  * autorizar a escribir.
  *
+ * `readOnly` dice si la petición es EXCLUSIVAMENTE de análisis (leer,
+ * resumir, preguntar, no tocar nada). Es la única señal que degrada el modo
+ * por defecto: una petición que no sea sólo de análisis se ejecuta, porque
+ * el modo por defecto es `execute`.
+ *
  * @param {string} text
- * @returns {{intent: "plan"|"execute"|"none", reason: string, ambiguous: boolean}}
+ * @returns {{intent: "plan"|"execute"|"none", reason: string, ambiguous: boolean, readOnly: boolean}}
  */
 export function classifyIntent(text) {
   const raw = String(text ?? "");
   const value = normalizeText(stripNonInstructionContent(raw));
-  if (!value.trim()) return { intent: "none", reason: "mensaje vacío", ambiguous: false };
+  if (!value.trim()) return { intent: "none", reason: "mensaje vacío", ambiguous: false, readOnly: false };
 
   const marcador = readModeMarker(raw);
   const negated = NEGATION_PATTERNS.some((pattern) => pattern.test(value));
@@ -471,25 +497,48 @@ export function classifyIntent(text) {
   const executeSignal = fuerte.orden || (generico.orden && objetivo);
 
   if (negated) {
-    return { intent: "plan", reason: "la petición declara explícitamente que no se implemente", ambiguous: false };
+    return {
+      intent: "plan",
+      reason: "la petición declara explícitamente que no se implemente",
+      ambiguous: false,
+      readOnly: true,
+    };
   }
   if (marcador.status === "ambiguous") {
     return {
       intent: "plan",
       reason: `el mensaje contiene un marcador de modo que no es una declaración inequívoca: ${marcador.reason}`,
       ambiguous: true,
+      readOnly: true,
     };
   }
   if (plan && executeSignal) {
-    return { intent: "plan", reason: "la petición mezcla planificación e implementación: se exige un comando explícito", ambiguous: true };
+    return {
+      intent: "plan",
+      reason: "la petición mezcla planificación e implementación: se exige un comando explícito",
+      ambiguous: true,
+      readOnly: false,
+    };
   }
   if (esPregunta) {
-    return { intent: "plan", reason: "la petición es una pregunta: no autoriza a implementar", ambiguous: false };
+    return {
+      intent: "plan",
+      reason: "la petición es una pregunta: no autoriza a implementar",
+      ambiguous: false,
+      readOnly: true,
+    };
   }
   if (inspeccion) {
-    return { intent: "plan", reason: "la petición pide analizar contenido: no autoriza a implementar", ambiguous: false };
+    return {
+      intent: "plan",
+      reason: "la petición pide analizar contenido: no autoriza a implementar",
+      ambiguous: false,
+      readOnly: true,
+    };
   }
-  if (plan) return { intent: "plan", reason: "la petición es de planificación o análisis", ambiguous: false };
+  if (plan) {
+    return { intent: "plan", reason: "la petición es de planificación o análisis", ambiguous: false, readOnly: true };
+  }
   if (executeSignal) {
     return {
       intent: "execute",
@@ -497,6 +546,7 @@ export function classifyIntent(text) {
         ? "la petición es una orden explícita de implementar"
         : "la petición es una orden explícita sobre un objetivo concreto",
       ambiguous: false,
+      readOnly: false,
     };
   }
   if (generico.found) {
@@ -506,6 +556,7 @@ export function classifyIntent(text) {
         ? "verbo genérico sin objetivo concreto: no autoriza a modificar el repositorio"
         : "el verbo no está en posición de orden: describe una acción, no la pide",
       ambiguous: false,
+      readOnly: false,
     };
   }
   if (fuerte.found) {
@@ -513,9 +564,10 @@ export function classifyIntent(text) {
       intent: "plan",
       reason: "no hay una orden explícita con un objeto: no autoriza a modificar el repositorio",
       ambiguous: false,
+      readOnly: false,
     };
   }
-  return { intent: "none", reason: "sin intención reconocible", ambiguous: false };
+  return { intent: "none", reason: "sin intención reconocible", ambiguous: false, readOnly: false };
 }
 
 /* ------------------------------------------------------------------ */
@@ -542,15 +594,19 @@ export const AGENT_MODES = {
 /**
  * Modo de un agente del framework.
  *
+ * Un agente SIN modo declarado (o con un modo inválido) sigue siendo de sólo
+ * lectura: la regla de "un solo escritor" no depende de que la capacidad
+ * declare su modo.
+ *
  * @param {string} name
- * @param {Record<string, string>} [declared] modos leídos del frontmatter
+ * @param {Record<string, string>} [declared] modos leídos del manifiesto
  * @returns {string}
  */
 export function modeForAgentName(name, declared = {}) {
   const key = String(name ?? "").trim();
-  const explicit = normalizeMode(declared?.[key] ?? "");
-  if (declared?.[key]) return explicit;
-  return AGENT_MODES[key] ?? DEFAULT_MODE;
+  const explicit = strictMode(declared?.[key] ?? "");
+  if (declared?.[key]) return explicit ?? SAFE_MODE;
+  return AGENT_MODES[key] ?? SAFE_MODE;
 }
 
 /* ------------------------------------------------------------------ */
@@ -624,7 +680,7 @@ export function grantIsCurrent(sessionId) {
  */
 export function setSessionMode(sessionId, options) {
   const id = String(sessionId ?? "default");
-  const mode = normalizeMode(options?.mode);
+  const mode = strictMode(options?.mode) ?? SAFE_MODE;
   sessions.set(id, {
     mode,
     taskId: options?.taskId ?? null,
@@ -671,7 +727,7 @@ export async function withMode(options, fn) {
   setSessionMode(sessionId, { ...options, pinned: true });
   // El modo viaja también por el entorno: los subagentes (procesos hijo)
   // heredan el modo del padre y no pueden escalarlo.
-  process.env.FOODAY_MODE = normalizeMode(options?.mode);
+  process.env.FOODAY_MODE = strictMode(options?.mode) ?? SAFE_MODE;
   if (options?.taskId) process.env.FOODAY_TASK = String(options.taskId);
   try {
     return await fn();
@@ -695,6 +751,20 @@ export function normalizeMode(mode) {
 }
 
 /**
+ * Normaliza un nombre de modo SIN inventar permiso.
+ *
+ * @param {string} mode
+ * @returns {string|null} el modo si es válido; `null` si no lo es.
+ */
+export function strictMode(mode) {
+  const value = String(mode ?? "").trim().toLowerCase();
+  if (value === "plan" || value === "planning") return "plan";
+  if (value === "refine" || value === "refinar") return "refine";
+  if (value === "execute" || value === "exec" || value === "implement") return "execute";
+  return null;
+}
+
+/**
  * Resuelve el modo efectivo.
  *
  * @param {{sessionId?: string, env?: Record<string, string|undefined>}} [options]
@@ -707,10 +777,11 @@ export function resolveEffectiveMode(options = {}) {
   if (fromSession && grantIsCurrent(options.sessionId)) {
     return { mode: fromSession.mode, source: fromSession.source, taskId: fromSession.taskId };
   }
-  const fromEnv = normalizeMode(env?.FOODAY_MODE);
-  if (env?.FOODAY_MODE) {
-    return { mode: fromEnv, source: "env", taskId: env?.FOODAY_TASK ?? null };
+  const declared = strictMode(env?.FOODAY_MODE ?? "");
+  if (declared) {
+    return { mode: declared, source: "env", taskId: env?.FOODAY_TASK ?? null };
   }
+  // Un `FOODAY_MODE` presente pero inválido no es permiso: se ignora.
   return { mode: DEFAULT_MODE, source: fromSession ? "caducada" : "default", taskId: null };
 }
 
@@ -785,7 +856,7 @@ export function recordAudit(entry) {
  * @returns {{allowed: boolean, code: string, reason?: string}}
  */
 export function evaluateToolCall(request) {
-  const mode = normalizeMode(request?.mode);
+  const mode = strictMode(request?.mode) ?? SAFE_MODE;
   const name = String(request?.toolName ?? "").toLowerCase();
   const input = request?.input ?? {};
 
@@ -834,8 +905,8 @@ export function evaluateToolCall(request) {
  * @param {string} [mode]
  * @returns {{allowed: boolean, code: string, reason?: string}}
  */
-export function evaluateBashCommand(command, mode = DEFAULT_MODE) {
-  const resolved = normalizeMode(mode);
+export function evaluateBashCommand(command, mode = SAFE_MODE) {
+  const resolved = strictMode(mode) ?? SAFE_MODE;
   if (resolved === "execute") return { allowed: true, code: "execute" };
   const result = checkReadOnlyCommand(command);
   if (result.allowed) return { allowed: true, code: "read-command" };

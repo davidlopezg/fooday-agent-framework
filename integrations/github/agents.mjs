@@ -89,7 +89,12 @@ export function createAgentRunner({
     // el hijo se lanza SIN herramientas de escritura (`--tools`), y además
     // carga la extensión de guardarraíles para que su propio bucle bloquee
     // cualquier operación no permitida.
-    const modo = resolveEffectiveMode({ env }).mode;
+    //
+    // El modo se resuelve sobre el entorno REAL del hijo (el del proceso más
+    // lo que se pase por `env`): si no, un runner con un entorno propio
+    // perdería el modo del padre y lanzaría al hijo sin restricciones.
+    const childEnv = { ...process.env, ...env };
+    const modo = resolveEffectiveMode({ env: childEnv }).mode;
     const args = [
       "--agent-dir",
       agentDir,
@@ -145,7 +150,6 @@ export function createAgentRunner({
       try {
         // El modo del padre viaja al hijo por el entorno: si el padre no está
         // en `execute`, el hijo no puede escribir ni escalar el modo.
-        const childEnv = { ...env };
         if (!childEnv.FOODAY_MODE && process.env.FOODAY_MODE) {
           childEnv.FOODAY_MODE = process.env.FOODAY_MODE;
         }

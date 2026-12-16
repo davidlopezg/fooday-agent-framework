@@ -49,10 +49,34 @@ const REPO = path.resolve(HERE, "..");
 /* ─────────────────────────── motor ─────────────────────────── */
 
 describe("guardarraíles · motor · modo plan", () => {
-	it("es el modo por defecto", () => {
-		assert.equal(DEFAULT_MODE, "plan");
+	it("el modo por defecto de una sesión o tarea es execute", () => {
+		assert.equal(DEFAULT_MODE, "execute");
 		assert.deepEqual(MODES, ["plan", "refine", "execute"]);
-		assert.equal(resolveEffectiveMode({ sessionId: "sin-modo" }).mode, "plan");
+		assert.equal(resolveEffectiveMode({ sessionId: "sin-modo" }).mode, "execute");
+	});
+
+	it("una decisión sin modo válido se evalúa en plan (fail-closed)", () => {
+		for (const modo of ["", "inventado", undefined, null]) {
+			assert.equal(
+				evaluateToolCall({ mode: modo, toolName: "write", input: {} }).allowed,
+				false,
+				`"${modo}" no puede permitir la escritura`,
+			);
+			assert.equal(evaluateBashCommand("rm -rf dist", modo).allowed, false);
+		}
+	});
+
+	it("permite los comandos de lectura habituales sin Molestias", () => {
+		// `cd` y `tail -3` los usa el modelo en casi todas sus órdenes: si se
+		// rechazan, vuelve a intentarlo de otra forma (una ida y vuelta de
+		// modelo por cada rechazo).
+		for (const comando of ["cd /tmp", "cd proyecto && ls", "tail -3 log.txt", "head -5 datos.txt"]) {
+			assert.equal(
+				evaluateBashCommand(comando, "plan").allowed,
+				true,
+				`"${comando}" debe estar permitido en plan`,
+			);
+		}
 	});
 
 	it("bloquea la escritura de ficheros", () => {
@@ -174,14 +198,18 @@ describe("guardarraíles · motor · modo execute", () => {
 });
 
 describe("guardarraíles · ciclo de vida del modo", () => {
-	it("una tarea terminada no deja EXECUTE activo", async () => {
+	it("al terminar la tarea, el modo vuelve al valor por defecto", async () => {
 		const session = "test:ciclo";
 		clearSessionMode(session);
-		await withMode({ sessionId: session, mode: "execute", taskId: "t1" }, async () => {
-			assert.equal(resolveEffectiveMode({ sessionId: session }).mode, "execute");
+		await withMode({ sessionId: session, mode: "plan", taskId: "t1" }, async () => {
+			assert.equal(resolveEffectiveMode({ sessionId: session }).mode, "plan");
 		});
 		assert.equal(getSessionMode(session), null, "el modo no puede sobrevivir a la tarea");
-		assert.equal(resolveEffectiveMode({ sessionId: session }).mode, "plan");
+		assert.equal(
+			resolveEffectiveMode({ sessionId: session }).mode,
+			"execute",
+			"tras la tarea se vuelve al modo por defecto",
+		);
 	});
 
 	it("restaura el modo anterior al terminar", async () => {
@@ -453,16 +481,16 @@ describe("guardarraíles · tareas · la autorización no se arrastra", () => {
 		clearSessionMode(session);
 
 		const t1 = beginTask(session, "primera");
-		setSessionMode(session, { mode: "execute", source: "prueba", grantTask: t1.id });
-		assert.equal(resolveEffectiveMode({ sessionId: session }).mode, "execute");
+		setSessionMode(session, { mode: "plan", source: "prueba", grantTask: t1.id });
+		assert.equal(resolveEffectiveMode({ sessionId: session }).mode, "plan");
 
 		// Llega una petición nueva: se abre otra tarea y la anterior caduca.
 		const t2 = beginTask(session, "segunda");
 		assert.notEqual(t1.id, t2.id);
 		assert.equal(
 			resolveEffectiveMode({ sessionId: session }).mode,
-			"plan",
-			"la autorización anterior no vale para la tarea nueva"
+			"execute",
+			"la autorización anterior no vale para la tarea nueva: se vuelve al modo por defecto",
 		);
 
 		clearSessionMode(session);
@@ -507,6 +535,8 @@ describe("guardarraíles · aprobaciones de un solo uso", () => {
  * Host de Pi simulado: sólo registra handlers y comandos.
  * Permite comprobar el cableado de la extensión sin arrancar Pi.
  */
+let contadorHost = 0;
+
 function hostSimulado() {
 	const handlers = new Map();
 	const comandos = new Map();
@@ -525,7 +555,9 @@ function hostSimulado() {
 		sessionManager: { getSessionId: () => host.sesion },
 		ui: { notify: (texto) => notificaciones.push(texto) },
 	};
-	host.sesion = "test:extension";
+	// Cada host simulado usa su propia sesión: el estado de modo vive en el
+	// módulo y no debe filtrarse entre pruebas.
+	host.sesion = `test:extension:${++contadorHost}`;
 	host.ctx = ctx;
 	host.emit = async (evento, payload) => {
 		const lista = handlers.get(evento) ?? [];
@@ -539,10 +571,24 @@ function hostSimulado() {
 }
 
 describe("guardarraíles · extensión · cableado con Pi", () => {
-	it("bloquea la escritura y deja pasar la lectura en el modo por defecto", async () => {
+	it("por defecto (execute) deja escribir y leer", async () => {
 		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
 		const host = hostSimulado();
 		foodayGuardrails(host);
+
+		const escritura = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
+		assert.equal(escritura[0], undefined, "el modo por defecto es execute: la escritura se permite");
+
+		const lectura = await host.emit("tool_call", { toolName: "read", input: { path: "a.ts" } });
+		assert.equal(lectura[0], undefined, "la lectura no debe bloquearse");
+	});
+
+	it("en plan bloquea la escritura y deja pasar la lectura", async () => {
+		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
+		const host = hostSimulado();
+		foodayGuardrails(host);
+
+		await host.emit("input", { text: "fooday-mode: plan" });
 
 		const escritura = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
 		assert.equal(escritura[0]?.block, true, "la escritura debe bloquearse");
@@ -552,10 +598,12 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 		assert.equal(lectura[0], undefined, "la lectura no debe bloquearse");
 	});
 
-	it("bloquea los comandos con efectos secundarios", async () => {
+	it("bloquea los comandos con efectos secundarios en plan", async () => {
 		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
 		const host = hostSimulado();
 		foodayGuardrails(host);
+
+		await host.emit("input", { text: "fooday-mode: plan" });
 
 		const bloqueo = await host.emit("tool_call", { toolName: "bash", input: { command: "npm install" } });
 		assert.equal(bloqueo[0]?.block, true);
@@ -564,7 +612,7 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 		assert.equal(permitido[0], undefined);
 	});
 
-	it("el comando /fooday-mode autoriza y caduca el execute", async () => {
+	it("el comando /fooday-mode fija el modo de la tarea", async () => {
 		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
 		const host = hostSimulado();
 		foodayGuardrails(host);
@@ -572,19 +620,24 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 		const comando = host.comandos.get("fooday-mode");
 		assert.ok(comando, "debe registrar el comando /fooday-mode");
 
-		// Sin nada: plan.
+		// Por defecto: execute.
 		let bloqueado = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
-		assert.equal(bloqueado[0]?.block, true, "por defecto no se escribe");
+		assert.equal(bloqueado[0], undefined, "por defecto se puede escribir");
+
+		// Modo restrictivo explícito.
+		await comando.handler("plan", host.ctx);
+		bloqueado = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
+		assert.equal(bloqueado[0]?.block, true, "con plan no se escribe");
 
 		// Autorización explícita por comando.
 		await comando.handler("execute", host.ctx);
 		bloqueado = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
 		assert.equal(bloqueado[0], undefined, "con execute se puede escribir");
 
-		// Al terminar el turno, el execute caduca.
+		// Al terminar el turno, se vuelve al modo por defecto.
 		await host.emit("turn_end", {});
 		bloqueado = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
-		assert.equal(bloqueado[0]?.block, true, "el execute no sobrevive a la tarea");
+		assert.equal(bloqueado[0], undefined, "tras la tarea se vuelve a execute");
 	});
 
 	it("cada comando del framework declara su modo", async () => {
@@ -615,7 +668,8 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 		const host = hostSimulado();
 		foodayGuardrails(host);
 
-		// El padre está en plan (por defecto) y lanza al constructor.
+		// El padre está en plan (petición explícita) y lanza al constructor.
+		await host.emit("input", { text: "fooday-mode: plan" });
 		await host.emit("input", { text: "/run fooday-constructor" });
 		assert.equal(process.env.FOODAY_MODE, "plan", "el hijo hereda plan, no execute");
 
@@ -626,20 +680,19 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 		delete process.env.FOODAY_MODE;
 	});
 
-	it("el modo execute caduca al terminar el turno", async () => {
+	it("al terminar el turno se vuelve al modo por defecto", async () => {
 		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
 		const host = hostSimulado();
 		foodayGuardrails(host);
 
-		await host.emit("input", { text: "fooday-mode: execute" });
-		const permitido = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
-		assert.equal(permitido[0], undefined, "con execute se permite");
+		await host.emit("input", { text: "fooday-mode: plan" });
+		const bloqueo = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
+		assert.equal(bloqueo[0]?.block, true, "en plan no se escribe");
 
 		await host.emit("turn_end", {});
-		const bloqueado = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
-		assert.equal(bloqueado[0]?.block, true, "tras la tarea vuelve a plan");
+		const permitido = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
+		assert.equal(permitido[0], undefined, "tras la tarea se vuelve a execute");
 	});
-
 	it("el texto del comando /fooday-mode no arma nada por su cuenta", async () => {
 		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
 		const host = hostSimulado();
@@ -654,11 +707,17 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 		assert.equal(permitido[0], undefined, "el comando manda sobre su propio texto");
 
 		await host.emit("turn_end", {});
-		const bloqueado = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
-		assert.equal(bloqueado[0]?.block, true, "el execute no sobrevive a la tarea");
+		const tras = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
+		assert.equal(tras[0], undefined, "el modo por defecto es execute");
+	});
+	it("un subagente sin modo declarado sigue siendo de sólo lectura", async () => {
+		const { modeForAgentName } = await import("../tooling/guardrails.mjs");
+		assert.equal(modeForAgentName("fooday-explorador"), "plan");
+		assert.equal(modeForAgentName("fooday-constructor"), "execute");
+		assert.equal(modeForAgentName("agente-desconocido"), "plan", "sin declaración, sólo lectura");
 	});
 
-	it("una petición que no autoriza deja el modo en plan", async () => {
+	it("una petición de sólo análisis deja el modo en plan", async () => {
 		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
 		const host = hostSimulado();
 		foodayGuardrails(host);
@@ -671,6 +730,23 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 			await host.emit("input", { text: texto });
 			const bloqueo = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
 			assert.equal(bloqueo[0]?.block, true, `"${texto}" no puede escribir`);
+			await host.emit("turn_end", {});
+		}
+	});
+
+	it("una petición normal arranca en execute", async () => {
+		const { default: foodayGuardrails } = await import("../adapters/pi/extensions/fooday-guardrails.ts");
+		const host = hostSimulado();
+		foodayGuardrails(host);
+
+		for (const texto of [
+			"Léelo y crea un fichero llamado salida.txt con el mismo texto",
+			"Añade una función que sume dos números en src/util.js",
+			"implementa el cambio en src/auth.ts",
+		]) {
+			await host.emit("input", { text: texto });
+			const permitido = await host.emit("tool_call", { toolName: "write", input: { path: "a.ts" } });
+			assert.equal(permitido[0], undefined, `"${texto}" debe poder trabajar`);
 			await host.emit("turn_end", {});
 		}
 	});
@@ -734,6 +810,7 @@ describe("guardarraíles · extensión · cableado con Pi", () => {
 		try {
 			const host = hostSimulado();
 			foodayGuardrails(host);
+			await host.emit("input", { text: "fooday-mode: plan" });
 			const secreto = "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123";
 			await host.emit("tool_call", {
 				toolName: "bash",

@@ -82,6 +82,12 @@ Dentro de una sesión de Pi:
 /run fooday-explorador <lo que sea>  # lanza un rol del equipo sobre una tarea
 ```
 
+**Tarea sencilla: no hace falta nada de esto.** Pide al agente principal lo que
+quieras y lo hace: el modo por defecto es `execute`. El equipo de subagentes es
+para trabajo que de verdad se reparte (explorar en paralelo, segunda opinión,
+un cambio grande); para una tarea acotada, delegar multiplica el coste por el
+número de roles sin aportar valor.
+
 Los agentes también se pueden lanzar desde el agente principal con la herramienta `subagent`
 (código o(json)…) o con un bloque `js` de *workflow* para encadenar varios:
 
@@ -155,19 +161,32 @@ Reglas que la skill `fooday-equipo` fija y que los agentes respetan:
 ### Modos de ejecución (guardarraíles)
 
 El framework instala un **guardarraíl en la capa de ejecución**: una extensión
-de Pi que intercepta las herramientas *antes* de ejecutarlas. Sin autorización
-inequívoca, la sesión es de **solo lectura** (`plan`): no se puede escribir, no
-se pueden ejecutar comandos con efectos y no se puede tocar GitHub.
+de Pi que intercepta las herramientas *antes* de ejecutarlas. El modo por
+defecto es **`execute`**: una tarea nueva empieza pudiendo trabajar y, al
+terminar, vuelve a `execute`. El framework no obliga a pedir permiso para
+hacer el trabajo.
 
-| Modo | Permisos | Quién lo autoriza |
+| Modo | Permisos | Quién lo activa |
 |---|---|---|
-| `plan` | leer ficheros, consultar Git, analizar | por defecto (no hace falta autorizar) |
-| `refine` | leer + desarrollar la especificación de una issue; actualizar GitHub exige aprobación humana | `/fooday-issue-refine` |
-| `execute` | implementar (escribir, ramas, worktrees, PR) | `/fooday-issue` o `/fooday-mode execute` |
+| `execute` | implementar (escribir, ramas, worktrees, PR) | por defecto (no hace falta autorizar) |
+| `plan` | leer ficheros, consultar Git, analizar; no escribir | `/fooday-mode plan`, `fooday-mode: plan` al abrir el mensaje, `/fooday-plan`, `/fooday-doctor` |
+| `refine` | leer + desarrollar la especificación de una issue; actualizar GitHub exige aprobación humana | `/fooday-mode refine`, `/fooday-issue-refine` |
 
-`execute` caduca al terminar la tarea, un subagente nunca supera el modo de su
-padre y cada intento bloqueado queda registrado (fuera del repositorio, con los
-secretos redactados). Detalle completo, incluidos los límites reales:
+Lo que sigue bloqueado aunque el modo sea `execute`:
+
+- una petición de **sólo análisis** (leer, resumir, preguntar) se degrada a
+  `plan` automáticamente;
+- un mensaje que **menciona** un marcador de modo sin declararlo (por ejemplo,
+  una issue pegada) se trata como material para analizar: `plan`;
+- `plan` y `refine` bloquean la escritura y los comandos con efectos;
+- un subagente **nunca** supera el modo de su padre, y un agente sin modo
+  declarado sigue siendo de sólo lectura;
+- en `refine`, actualizar el cuerpo de una issue exige una aprobación humana
+  explícita.
+
+Al terminar la tarea el modo vuelve a `execute`, cada intento bloqueado queda
+registrado (fuera del repositorio, con los secretos redactados). Detalle
+completo, incluidos los límites reales:
 [`docs/GUARDRAILS.md`](docs/GUARDRAILS.md).
 
 ---

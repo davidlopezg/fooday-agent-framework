@@ -29,6 +29,16 @@ pública, dinero).
 usuario quiere que lo hagas tú directamente. Delegar cuesta tiempo y tokens: el equipo se amortiza
 con trabajo real, no con formalismo.
 
+> **Regla de proporcionalidad.** Antes de delegar, pregúntate: «¿puedo hacer esto yo con mis
+> herramientas en un puñado de pasos?». Si la respuesta es sí, hazlo tú. Cada rol de la cadena
+> cuesta **un proceso de agente y una sesión de modelo completa** (con su arranque, su contexto y
+> su llamada al modelo). Una cadena de cuatro roles multiplica por cuatro el coste de una tarea
+> sencilla, sin añadir valor. Delega sólo cuando el trabajo **se reparte de verdad**: hay que leer
+> cosas distintas en paralelo, hace falta una segunda opinión, o el cambio es lo bastante grande
+> como para que un plan escrito por otro rol ahorre más de lo que cuesta.
+>
+> El caso más común —una tarea sencilla— NO necesita equipo: la hace el agente principal.
+
 ## El equipo
 
 | Rol | Agente | Modelo | Herramientas | Responsabilidad | Entrega |
@@ -68,6 +78,11 @@ tú (padre): decides qué se acepta, qué se corrige y qué se le responde al us
 Atajo cuando el repositorio ya conoces: salta al `fooday-planificador` (o al
 `fooday-constructor` si el plan ya está escrito). El explorador se omite cuando el alcance está
 acotado a rutas concretas.
+
+**Atajo por defecto (tarea acotada):** si ya sabes qué ficheros hay que tocar, ve DIRECTO al
+`fooday-constructor` con un brief cerrado. Saltarse explorador y planificador ahorra dos
+procesos de agente y dos sesiones de modelo: es la diferencia entre «minutos» y «horas» en un
+cambio de un solo fichero.
 
 ## Reglas invariables
 

@@ -95,7 +95,7 @@ function tmpdir(prefix) {
  * @param {(ai: any) => any[]} options.responses guiones del modelo falso
  * @param {string[]} [options.tools]
  */
-async function montarSesion({ workDir, responses, tools = ["write", "read", "bash"], instalacion, bind = false }) {
+async function montarSesion({ workDir, responses, tools = ["write", "read", "bash"], instalacion, bind = false, modoInicial = null }) {
 	const ai = await import(pathToFileURL(instalacion.ai).href);
 	const sdk = await import(pathToFileURL(instalacion.sdk).href);
 	const { default: foodayGuardrails } = await import(
@@ -147,6 +147,18 @@ async function montarSesion({ workDir, responses, tools = ["write", "read", "bas
 		resourceLoader: loader,
 		sessionManager: sdk.SessionManager.inMemory(),
 	});
+
+	// Modo inicial: se fija ANTES de enlazar las extensiones para que el
+	// arranque de la sesión (donde se registra el techo) lo tenga en cuenta.
+	if (modoInicial) {
+		const { setSessionMode } = await import(pathToFileURL(path.join(REPO, "tooling", "guardrails.mjs")).href);
+		setSessionMode(session.sessionManager.getSessionId(), {
+			mode: modoInicial,
+			source: "prueba",
+			reason: "modo inicial de la prueba",
+			pinned: true,
+		});
+	}
 
 	// El SDK no enlaza las extensiones por su cuenta: lo hace el anfitrión
 	// (TUI, RPC o print). Sin este paso no se emite `session_start`, que es
@@ -351,12 +363,18 @@ describe("guardarraíles · extremo a extremo con el bucle real de Pi", { skip: 
 					responses: (ai) => [ai.fauxAssistantMessage("nada que hacer")],
 				});
 
-				const emitido = await session.extensionRunner.emitUserBash({
-					type: "user_bash",
-					command: `echo escrito > ${destino}`,
-					excludeFromContext: false,
-					cwd: workDir,
-				});
+				// La sesión debe estar en plan: el modo por defecto es execute.
+				const { withMode } = await import(pathToFileURL(path.join(REPO, "tooling", "guardrails.mjs")).href);
+				const emitido = await withMode(
+					{ sessionId: session.sessionManager.getSessionId(), mode: "plan", pinned: true },
+					() =>
+						session.extensionRunner.emitUserBash({
+							type: "user_bash",
+							command: `echo escrito > ${destino}`,
+							excludeFromContext: false,
+							cwd: workDir,
+						}),
+				);
 
 				assert.ok(emitido?.result, "el canal user_bash debe devolver un resultado bloqueado");
 				assert.equal(emitido.result.exitCode, 1);
@@ -364,7 +382,7 @@ describe("guardarraíles · extremo a extremo con el bucle real de Pi", { skip: 
 				assert.equal(fs.existsSync(destino), false, "user_bash no puede escribir en plan");
 			});
 
-			it("el techo de capacidades se registra al arrancar y lo heredan los subagentes", async (t) => {
+			it("al arrancar, el techo no restringe: el modo por defecto es execute", async (t) => {
 				const api = await apiTecho();
 				if (!api) {
 					t.skip("pi-subagents no está instalado en este entorno");
@@ -379,8 +397,29 @@ describe("guardarraíles · extremo a extremo con el bucle real de Pi", { skip: 
 				});
 				const sessionId = session.sessionManager.getSessionId();
 
-				// Al arrancar la sesión (antes de cualquier comando) el techo ya
-				// está registrado: los subagentes lo heredan desde el principio.
+				// El modo por defecto es execute: no hay techo que heredar.
+				const techo = api.resolveCurrentSubagentCapabilityCeiling(sessionId);
+				assert.equal(techo ?? null, null, "en execute los subagentes no arrancan restringidos");
+			});
+
+			it("en plan, el techo se registra y lo heredan los subagentes", async (t) => {
+				const api = await apiTecho();
+				if (!api) {
+					t.skip("pi-subagents no está instalado en este entorno");
+					return;
+				}
+
+				const { session } = await montarSesion({
+					workDir,
+					instalacion,
+					bind: true,
+					modoInicial: "plan",
+					responses: (ai) => [ai.fauxAssistantMessage("nada que hacer")],
+				});
+				const sessionId = session.sessionManager.getSessionId();
+
+				// En plan el techo está registrado: los subagentes heredan la
+				// restricción desde el principio.
 				const techo = api.resolveCurrentSubagentCapabilityCeiling(sessionId);
 				assert.ok(techo, "la sesión debe tener techo de capacidades registrado");
 				assert.deepEqual(techo.allowedTools, ["find", "grep", "ls", "read"]);
@@ -388,7 +427,7 @@ describe("guardarraíles · extremo a extremo con el bucle real de Pi", { skip: 
 				assert.ok(!techo.allowedTools.includes("write"));
 			});
 
-			it("tras un turno en execute, el techo vuelve a restringirse", async (t) => {
+			it("tras un turno en execute, el techo vuelve al del modo por defecto", async (t) => {
 				const api = await apiTecho();
 				if (!api) {
 					t.skip("pi-subagents no está instalado en este entorno");
@@ -412,12 +451,10 @@ describe("guardarraíles · extremo a extremo con el bucle real de Pi", { skip: 
 				await session.prompt("fooday-mode: execute\nimplementa el cambio");
 				assert.equal(fs.existsSync(destino), true, "en execute la escritura está autorizada");
 
-				// El turno termina: el execute caduca y el techo vuelve a
-				// restringirse (fail-safe: la ventana de execute no se queda
-				// abierta para los subagentes).
+				// El turno termina: el modo vuelve a su valor por defecto
+				// (execute) y el techo vuelve a estar en ese estado.
 				const techo = api.resolveCurrentSubagentCapabilityCeiling(sessionId);
-				assert.ok(techo, "tras el turno debe volver a haber techo");
-				assert.deepEqual(techo.allowedTools, ["find", "grep", "ls", "read"]);
+				assert.equal(techo ?? null, null, "tras el turno se vuelve a execute: sin techo");
 			});
 
 			it("una tarea terminada no deja EXECUTE activo", async () => {

@@ -8,7 +8,10 @@
  * por el texto.
  *
  * La declaración es la fuente de verdad; si una capacidad no declara nada, se
- * aplica el modo por defecto (plan) — nunca el más permisivo.
+ * aplica el modo de reserva de las CAPACIDADES (`plan`) — nunca el más
+ * permisivo. El modo por defecto de una sesión o de una tarea es otro
+ * (`execute`, ver `tooling/guardrails.mjs`): el de una capacidad es su
+ * contrato, no el de la sesión.
  *
  * El frontmatter de los agentes NO se usa para esto: su contrato (ver
  * `tests/agent-contract.test.mjs`) limita los campos a los que `pi-subagents`
@@ -24,8 +27,11 @@ import { parseFrontmatter } from "./frontmatter.mjs";
 export const MODES = ["plan", "refine", "execute"];
 
 /**
- * Modo por defecto de una capacidad sin declaración.
+ * Modo de reserva de una capacidad sin declaración.
  * Es el más restrictivo: sin declaración explícita, sólo lectura.
+ *
+ * No es el modo por defecto de la sesión (ese es `execute`): una capacidad
+ * sin declarar no puede escribir, aunque la sesión esté en `execute`.
  */
 export const FALLBACK_MODE = "plan";
 

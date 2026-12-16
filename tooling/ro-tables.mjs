@@ -138,6 +138,10 @@ export const FLAGS = {
     "--jsonargs", "--seq", "--stream",
   ],
   pwd: ["-P", "--physical"],
+  // `cd` no escribe en el disco: sólo cambia el directorio de trabajo del
+  // comando. El modelo lo usa en casi todas sus órdenes (`cd proyecto &&
+  // ls`), y rechazarlo provocaba una ida y vuelta de modelo por cada una.
+  cd: [],
   id: ["-u", "-g", "-n", "-r", "--user", "--group", "--name"],
   date: ["-u", "-I", "-R", "-r", "-d", "--utc", "--iso-8601", "--rfc-2822", "--date"],
   whoami: [],

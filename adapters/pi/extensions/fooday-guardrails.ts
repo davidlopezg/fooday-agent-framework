@@ -14,11 +14,20 @@
  *               permitidos (`tooling/ro-allowlist.mjs`).
  *   · refine  → como plan; además, actualizar el cuerpo de una issue exige
  *               una aprobación humana explícita (token de un solo uso).
- *   · execute → se permite implementar. Lo autoriza un comando (`/fooday-issue`)
- *               o una instrucción inequívoca del usuario, y caduca con la tarea.
+ *   · execute → se permite implementar. Es el modo por defecto: una tarea
+ *               nueva empieza en `execute` y al terminar vuelve a `execute`.
  *
- * El modo por defecto es `plan`: sin autorización inequívoca, la sesión no
- * puede modificar el repositorio.
+ * El modo por defecto es `execute`: el framework no obliga a pedir permiso
+ * para trabajar. Lo que sigue siendo restrictivo:
+ *
+ *   · `plan` y `refine` se activan de forma explícita (`/fooday-mode plan`,
+ *     `fooday-mode: plan` al abrir el mensaje, o los comandos que declaran su
+ *     propio modo) y bloquean la escritura;
+ *   · una petición de sólo análisis (leer, resumir, preguntar) se degrada a
+ *     `plan`;
+ *   · un mensaje que menciona un marcador de modo sin declararlo se trata
+ *     como material para analizar: `plan`;
+ *   · un subagente nunca supera el modo de su padre.
  *
  * Quién puede cambiar el modo:
  *
@@ -39,6 +48,7 @@ import { fileURLToPath } from "node:url";
 import {
   MODES,
   DEFAULT_MODE,
+  SAFE_MODE,
   beginTask,
   classifyIntent,
   readModeMarker,
@@ -316,9 +326,13 @@ export default function foodayGuardrails(pi: AnyRecord): void {
     // también queda en plan (o refine), aunque el agente sea el constructor.
     const agent = invokedAgent(text);
     if (agent) {
-      const parentMode = effectiveMode(ctx);
+      // El padre conserva el modo con el que está trabajando: `/run` es un
+      // comando DENTRO de la tarea actual, no una petición nueva. Si no hay
+      // modo armado, se usa el efectivo (el del entorno o el por defecto).
+      const parentMode = current?.mode ?? effectiveMode(ctx);
       const agentMode = modeForAgentName(agent, agentModes);
-      const childMode = parentMode === "execute" ? agentMode : agentMode === "execute" ? DEFAULT_MODE : agentMode;
+      const childMode =
+        parentMode === "execute" ? agentMode : agentMode === "execute" ? SAFE_MODE : agentMode;
       process.env.FOODAY_MODE = childMode;
       process.env.FOODAY_TASK = `run:${agent}`;
       await syncCeiling(ctx, childMode);
@@ -332,14 +346,20 @@ export default function foodayGuardrails(pi: AnyRecord): void {
       return;
     }
 
-    // 2.5 · Texto libre: sólo se arma en modo restrictivo salvo que la
-    // instrucción sea inequívoca. Nunca se deduce EXECUTE de una palabra, y
-    // una petición que no autoriza deja el modo en plan: una autorización
-    // anterior no se arrastra a la tarea nueva.
+    // 2.5 · Texto libre: el modo por defecto es `execute`. Sólo se degrada a
+    // `plan` cuando la petición es de SÓLO análisis (leer, resumir,
+    // preguntar, "no implementes") o cuando el mensaje menciona un marcador
+    // de modo sin declararlo (puede ser contenido pegado).
     if (current?.pinned) return;
     const intent = classifyIntent(text);
-    const mode = intent.intent === "execute" ? "execute" : "plan";
-    await armar(mode, mode === "execute" ? "instruccion" : "peticion", intent.reason);
+    const mode = intent.readOnly ? "plan" : DEFAULT_MODE;
+    await armar(
+      mode,
+      mode === "execute" ? "peticion" : "peticion-solo-lectura",
+      mode === "execute"
+        ? `modo por defecto (${intent.reason})`
+        : `la petición es de sólo lectura: ${intent.reason}`,
+    );
   });
 
   /* ---------------------------------------------------------------- */
@@ -369,7 +389,7 @@ export default function foodayGuardrails(pi: AnyRecord): void {
   /* ---------------------------------------------------------------- */
   pi.registerCommand("fooday-mode", {
     description:
-      "Muestra o fija el modo de ejecución (plan, refine o execute). El modo caduca al terminar la tarea.",
+      "Muestra o fija el modo de ejecución (plan, refine o execute). El modo por defecto es execute; plan y refine se activan aquí. El modo caduca al terminar la tarea.",
     handler: async (args: string, ctx: AnyRecord) => {
       const sessionId = sessionKey(ctx);
       const requested = String(args ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";

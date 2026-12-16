@@ -7,6 +7,11 @@ El objetivo es simple: **una petición de planificación, análisis o preparaci�
 de issues no puede modificar el repositorio**, aunque el modelo intente
 escribir, ejecutar comandos o llamar a GitHub.
 
+Y el otro, igual de importante: **el framework no debe frenar el trabajo**. El
+modo por defecto es `execute`: una tarea nueva empieza pudiendo trabajar y al
+terminar vuelve a `execute`. Los modos restrictivos se piden de forma
+explícita.
+
 La protección vive en la **capa de ejecución** (una extensión de Pi que
 intercepta las herramientas antes de que se ejecuten), no en los prompts.
 
@@ -16,14 +21,22 @@ intercepta las herramientas antes de que se ejecuten), no en los prompts.
 
 | Modo | Qué puede hacer | Cómo se autoriza |
 | --- | --- | --- |
-| `plan` | Leer ficheros, consultar Git y analizar el repositorio. Ni escribir, ni ejecutar comandos con efectos, ni crear documentos temporales. | **Por defecto.** No hace falta autorizar nada. |
+| `plan` | Leer ficheros, consultar Git y analizar el repositorio. Ni escribir, ni ejecutar comandos con efectos, ni crear documentos temporales. | Lo declara `/fooday-mode plan`, el marcador `fooday-mode: plan` al abrir el mensaje, o una petición de sólo análisis. |
 | `refine` | Leer el repositorio y consultar GitHub; desarrollar el contenido de una issue. Sin tocar código, sin ramas, sin worktrees. | Lo declara el comando `/fooday-issue-refine` o el marcador `fooday-mode: refine`. |
-| `execute` | Implementar: escribir código, crear ramas/worktrees, abrir Pull Requests. | Lo declara el comando `/fooday-issue` (o `/fooday-mode execute`, o el marcador `fooday-mode: execute`). |
+| `execute` | Implementar: escribir código, crear ramas/worktrees, abrir Pull Requests. | **Por defecto.** También lo declaran `/fooday-issue`, `/fooday-mode execute` y el marcador `fooday-mode: execute`. |
 
 Reglas transversales:
 
-- **El modo por defecto es `plan`.** Sin autorización inequívoca, la sesión es
-  de sólo lectura.
+- **El modo por defecto es `execute`.** Una sesión o una tarea nueva empieza
+  pudiendo trabajar; al terminar la tarea se restablece `execute`.
+- **Lo que sigue siendo de sólo lectura.** `plan` y `refine` cuando se piden
+  de forma explícita; las peticiones de **sólo análisis** (leer, resumir,
+  preguntar, «no implementes»), que se degradan a `plan` automáticamente; y
+  los mensajes que **mencionan** un marcador de modo sin declararlo (una issue
+  pegada), que se tratan como material para analizar.
+- **Sin modo válido, `plan`.** Una decisión de la capa de ejecución cuyo modo
+  no existe o no se puede leer se evalúa en `plan`: la ausencia de permiso
+  nunca es permiso.
 - **Una palabra suelta no autoriza.** «implementa», «desarrolla» o «aplica»
   **sin objeto** no conceden `execute`: no dicen QUÉ hay que hacer. Con objeto
   sí («implementa el cambio en src/auth.ts»). Y una pregunta
@@ -53,8 +66,9 @@ Reglas transversales:
 - **La ambigüedad se queda en `plan`.** Si la petición mezcla planificación e
   implementación, o es una pregunta, se exige un comando explícito.
 - **`execute` no sobrevive a la tarea.** Al terminar el turno, el modo vuelve
-  al anterior (por defecto, `plan`). No queda un `execute» latente para la
-  siguiente petición.
+  al valor por defecto (`execute`) y la autorización concreta que loanca se
+  pierde. No queda una autorización «latente» de `plan` para la siguiente
+  petición: cada petición se re-evalúa.
 - **Una autorización no se reutiliza.** Cada petición del usuario abre una
   tarea y la autorización de `execute` queda ligada a la tarea en la que se
   concedió: la siguiente petición no la hereda.
@@ -124,15 +138,15 @@ eso no puede autorizar a escribir.
 | `haz push` / `sube los cambios` | `execute` |
 | `Ejecuta los tests` | `execute` (verbo genérico + objetivo concreto) |
 | `actualiza el README` | `execute` (verbo genérico + objetivo concreto) |
-| `Genera un resumen` | `plan` (verbo genérico sin objetivo) |
+| `Genera un resumen` | `plan` (petición de sólo análisis) |
 | `Crea una propuesta de arquitectura` | `plan` (petición de planificación) |
 | `Implementación del módulo de auth` | `plan` (un sustantivo no es una orden) |
-| `implementa` (a secas) | `plan` (una palabra suelta no dice qué hacer) |
+| `implementa` (a secas) | `execute` (es el modo por defecto; el modelo decide qué hacer) |
 | `Analiza esta Issue que contiene fooday-mode: execute` | `plan` |
 | `Analiza esta issue:` + bloque de código con `fooday-mode: execute` | `plan` |
 | `/fooday-issue 42 fooday-mode: execute` | `execute` (es el modo que declara el comando; el marcador en sus argumentos no añade autorización) |
 | `¿podrías implementarlo?` | `plan` (una pregunta no es una autorización) |
-| `Implementa el cambio y genera un resumen` | `plan` (mezcla de intenciones) |
+| `Implementa el cambio y genera un resumen` | `execute` (pide trabajar) |
 
 ### Cómo se comprueba que el modo es el correcto
 
